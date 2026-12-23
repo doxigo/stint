@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="Stint: the main window and the menu bar popover" width="100%">
+  <img src="docs/screenshots/both-apps.png" alt="Stint for Teamwork and Stint for Keito, each with its timer in the menu bar and its popover open below" width="100%">
 </p>
 
 <h1 align="center">Stint</h1>
@@ -62,7 +62,7 @@ These are Stint for Teamwork's. Stint for Keito has most of them; [what differs]
   </tr>
 </table>
 
-<sub>Screenshots show Stint for Teamwork, with sample data.</sub>
+<sub>Stint for Teamwork, with sample data. Stint for Keito is shown <a href="#stint-for-keito">below</a>.</sub>
 
 ## Stint for Keito
 
@@ -71,6 +71,19 @@ The same menu bar timer for Keito: the popover, the window, pins, shortcuts, tar
 - **Stopping a timer saves its time**, so nothing stays paused and there is no Log step. Every entry has a play button that starts the same work again.
 - **Tickets.** An entry linked to a ticket, such as one started from Keito's Jira panel, shows the ticket with a link to it, and keeps that link when it's started again. Links to Jira need your Jira site in Settings › Account.
 - **A look of its own:** one soft teal, the week as bars and a simpler popover. Settings › General › Look switches to Stint for Teamwork's.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/keito-popover-light.png" alt="Stint for Keito's popover in Light Mode: the running timer with a Stop button, the week as bars, and today's entries, one with its Edit button on hover"></td>
+    <td width="50%"><img src="docs/screenshots/keito-popover-dark.png" alt="Stint for Keito's popover in Dark Mode"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/keito-today.png" alt="Today in Stint for Keito's main window"></td>
+    <td><img src="docs/screenshots/keito-week-dark.png" alt="This Week in Stint for Keito in Dark Mode, with a chart of each day's time against the target"></td>
+  </tr>
+</table>
+
+<sub>Stint for Keito, with sample data.</sub>
 
 ## Install
 

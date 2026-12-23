@@ -41,7 +41,7 @@ Stint uses Teamwork's own server timers: a timer started on the web shows up in 
 
 ## Evidence on Hand
 
-- App screenshots with sample data: `docs/screenshots/` (hero, popover light/dark, today, week dark, settings, menu bar badge).
+- App screenshots with sample data: `docs/screenshots/` (hero, both apps, popover light/dark, today, week dark, settings, menu bar badge; Stint for Keito's start with `keito-`).
 - App icon (ring) and a 1024 px logo: `docs/assets/icon.png`, `docs/brand/stint-logo-1024.png`.
 - No testimonials, user counts, reviews or benchmarks exist. Never invent them.
 
