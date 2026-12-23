@@ -25,7 +25,7 @@ Teamwork's own desktop timer is an Electron 4 app that runs under Rosetta and fe
 
 - **Menu bar first.** The running timer ticks in the menu bar as time, task and time, or just an icon, and turns into a purple pill while it runs.
 - **A popover for the whole day.** Today's timers and logged time, a week strip with daily totals, one-click Start and Pause, and your daily target from your Teamwork working hours (or your own, in Settings).
-- **Pinned tasks.** Pin the work you repeat and start it with ⌘1–⌘9.
+- **Pinned tasks.** Pin the work you repeat and start it with ⌘1–⌘9. Type to search your pins, drag to reorder them.
 - **Starred projects, Due Today and Recent** at the top of every picker. Search any task or project, or paste a Teamwork task link.
 - **Log with care.** Edit the duration (`1:30`, `1.5h`, `90m`), round up or down to a step you choose, mark the task complete, or log every timer at once.
 - **Edit as you go.** Move a running timer to another task, change its notes, billable or tracked time, and edit or delete logged entries.

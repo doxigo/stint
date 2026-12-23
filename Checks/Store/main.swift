@@ -113,6 +113,19 @@ check(store.adjustments == before && state.lock.withLock { !state.calls.contains
 try store.signOut()
 try await store.signIn(site: "a.teamwork.com", token: "placeholder")
 check(store.pins.contains(pin), "pins are restored for their own account")
+// Reordering: a pin lands in the place it's dropped on, both ways; a place that isn't there changes nothing.
+for task in 6...8 { store.togglePin(WorkItem(projectId: 101, projectName: "A private project", taskId: task)) }
+let pinOrder = { store.pins.map { $0.taskId! } }
+store.movePin(from: 0, to: 2)
+check(pinOrder() == [6, 7, 5, 8], "a pin moves down to the place it's dropped on")
+store.movePin(from: 3, to: 0)
+check(pinOrder() == [8, 6, 7, 5], "a pin moves up to the place it's dropped on")
+store.movePin(from: 1, to: 4)
+store.movePin(from: -1, to: 0)
+check(pinOrder() == [8, 6, 7, 5], "a move past either end is ignored")
+try store.signOut()
+try await store.signIn(site: "a.teamwork.com", token: "placeholder")
+check(pinOrder() == [8, 6, 7, 5], "the order of pins is kept")
 state.lock.withLock { state.user = 2 }
 try store.signOut()
 try await store.signIn(site: "a.teamwork.com", token: "placeholder")

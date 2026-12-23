@@ -805,7 +805,7 @@ struct PinnedView: View {
                     .draggable(item.id)
                     .dropDestination(for: String.self) { ids, _ in
                         guard let from = store.pins.firstIndex(where: { $0.id == ids.first }) else { return false }
-                        store.movePins(from: [from], to: index > from ? index + 1 : index)
+                        store.movePin(from: from, to: index)
                         return true
                     }
                 RowDivider()

@@ -55,18 +55,9 @@ struct WorkPicker: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Spotlight-style field: a magnifying glass reads as "search to start", like menu bar search fields.
-            HStack(spacing: Space.xs) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField(scope.map { "Search \($0.name)…" } ?? "Search tasks and projects, or paste a link", text: $query)
-                    .textFieldStyle(.plain)
-                    .onSubmit { if let first = results.first { pick(first) } }
+            SearchField(prompt: scope.map { "Search \($0.name)…" } ?? "Search tasks and projects, or paste a link", text: $query) {
+                if let first = results.first { pick(first) }
             }
-            .padding(.horizontal, Space.s)
-            .padding(.vertical, Space.xs + 2)
-            .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 9))
-            .padding(.horizontal, Space.l)
-            .padding(.vertical, Space.m)
             Divider()
             ScrollView { list.padding(.bottom, Space.s) }
                 .frame(maxHeight: maxHeight)
@@ -248,7 +239,7 @@ extension ProjectRow where Trailing == EmptyView {
 /// A startable project/task. ⌘1–⌘9 start the first nine pins. The title opens it in Teamwork, as on the day rows.
 /// In pickers (the popover) the rest of the row starts it; in the window's lists (`startButton`) a Start button
 /// does, like the popover's day rows, so a stray click or double-click never starts anything.
-/// With `log`, a Log control (a button beside Start, or an icon on hover in pickers) logs time without a timer.
+/// With `log`, a Log button beside Start logs time without a timer (`startButton` rows only).
 struct WorkRow: View {
     @Environment(Store.self) private var store
     @Environment(\.openURL) private var openURL
@@ -292,40 +283,30 @@ struct WorkRow: View {
             } else {
                 HStack(spacing: Space.s) {
                     labels(pinned: pinned, running: running, url: url)
-                    // Quiet lists: the log and start affordances appear on hover, as on timer rows. Hidden also
-                    // means out of the click order; VoiceOver reaches Log through the row's actions.
-                    if let log {
-                        Button(action: log) { Label("Log", systemImage: "clock.badge.checkmark") }
-                            .buttonStyle(RowIconStyle())
-                            .help("Log time without starting a timer")
-                            .opacity(hovering ? 1 : 0)
-                            .disabled(!hovering)
-                            .animation(.easeOut(duration: 0.15), value: hovering)
-                    }
+                    // Quiet lists: the start affordance appears on hover.
                     Image(systemName: "play.fill")
                         .foregroundStyle(.tint)
                         .opacity(hovering ? 1 : 0)
-                        .animation(.easeOut(duration: 0.15), value: hovering) // in step with Log beside it
+                        .animation(.easeOut(duration: 0.15), value: hovering)
                         .allowsHitTesting(false)
                 }
                 .padding(.horizontal, Space.l)
                 .padding(.vertical, Space.s)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 // The start button sits behind the row rather than around it, so the title link isn't nested in
-                // a button. Everything but the link and Log lets clicks through to it.
+                // a button. Everything but the link lets clicks through to it.
                 .background {
                     Button(action: start) { Color.clear }
                         .buttonStyle(RowStyle())
                         .keyboardShortcut(shortcut.map { KeyboardShortcut(KeyEquivalent(Character(String($0))), modifiers: .command) })
                 }
-                // On the row, not the start button behind it, so it stays on while the pointer is over Log.
+                // On the row, not the start button behind it, so it stays on while the pointer is over the title.
                 .onHover { hovering = $0 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityHint("Starts a timer")
                 .accessibilityAction { start() }
                 .accessibilityActions {
-                    if let log { Button("Log time to \(item.title)", action: log) }
                     if let url { Button("Open in Teamwork") { openURL(url) } }
                 }
             }

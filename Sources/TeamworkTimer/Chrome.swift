@@ -47,6 +47,39 @@ extension ScreenHeader where Trailing == EmptyView {
     }
 }
 
+/// Spotlight-style search under a header: a magnifying glass reads as "search to start", like menu bar search
+/// fields. Takes the typing as soon as it appears; `submit` is Return.
+struct SearchField: View {
+    let prompt: String
+    @Binding var text: String
+    let submit: () -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: Space.xs) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+            TextField(prompt, text: $text)
+                .textFieldStyle(.plain)
+                .focused($focused)
+                .onSubmit(submit)
+            if !text.isEmpty {
+                Button { text = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).contentShape(.rect)
+                }
+                .buttonStyle(PressStyle())
+                .help("Clear")
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, Space.s)
+        .padding(.vertical, Space.xs + 2)
+        .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 9))
+        .padding(.horizontal, Space.l)
+        .padding(.vertical, Space.m)
+        .onAppear { focused = true }
+    }
+}
+
 /// Divider between rows, inset to the text edge.
 struct RowDivider: View {
     var body: some View { Divider().padding(.leading, Space.l) }

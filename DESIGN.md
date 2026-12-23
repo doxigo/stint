@@ -133,6 +133,8 @@ Common patterns from menu bar time trackers that fit this app.
 └──────────────────────────────────────┘
 ```
 
+**Pinned (popover):** a search field that takes the typing at once, the pins, then Due Today. Each row leads with its key, like the track number in a music player: ⌘1–⌘9 at rest, a play button under the pointer, the pink dot while its timer runs. Typing narrows both lists and Return starts the first match, whose key shows ⏎. Drag a row anywhere to reorder (the grip on hover says so; Move Up and Move Down are in the context menu and VoiceOver actions): the rows between step aside and the ⌘ numbers follow. A drag gesture of its own rather than SwiftUI's `draggable` (the window's page), which shows no gap to drop into.
+
 **Main window: sidebar sections (stable order, for muscle memory)**
 1. **Timers**: all server timers (running and paused), with a count.
 2. **Today**: time logged today plus timers; day navigation. On top, a bar of the day's time against its target (billable purple, non-billable grey, timers light purple) over a Total row: billable (and its share), non-billable, timers, and the sum against the target. Filtered, the summary and timers step aside.
@@ -169,6 +171,7 @@ Built:
 | Window | Main Window | ⌘0 |
 | | Minimize, Zoom, Bring All to Front | standard |
 | Popover | Start pinned items 1–9 | ⌘1 … ⌘9 |
+| Popover (New Timer, Pinned) | Start the first search match | ↩ |
 | Global (opt-in, off by default) | Start/Pause from any app | ⌃⌥⌘T, ⌃⌥⌘P or ⌃⌥Space |
 
 Not yet in menus, but available on each row (buttons and context menu): Stop & Log, Pin/Unpin, Unstar, Open in Teamwork, Discard. Candidate shortcuts once list selection exists: ⌘L, ⌘D, ⇧⌘D, ⇧⌘O, ⌫. A Help menu with real content is also still to do.

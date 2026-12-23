@@ -373,36 +373,257 @@ struct TodayTotal: View {
     }
 }
 
-/// Pinned items (⌘1–⌘9) and today's due tasks: the quick "repeat what I always do" list.
+/// Pinned work (⌘1–⌘9) and today's due tasks: the quick "repeat what I always do" list. Typing narrows both, and
+/// Return starts the first match. A pin drags to another place, and takes that place's ⌘ number.
 struct PinnedList: View {
     @Environment(Store.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let log: (WorkItem) -> Void
     let start: (WorkItem) -> Void
+    @State private var query = ""
+    /// The pin under the pointer and how far it has been dragged.
+    @State private var drag: (id: String, offset: CGFloat)?
+    /// The row it would land on. Apart from `drag`, so the rows between glide while the dragged one keeps to the pointer.
+    @State private var landing: Int?
+
+    /// A pin with its place among all of them, so ⌘ numbers and drops stay right while filtered.
+    private typealias Pin = EnumeratedSequence<[WorkItem]>.Element
+
+    private var filter: String { query.trimmingCharacters(in: .whitespaces) }
+    private var pins: [Pin] { store.pins.enumerated().filter { matchesFilter(filter, fields: $0.element.filterFields) } }
+    private var due: [WorkItem] {
+        store.dueToday.filter { !store.isPinned($0) && matchesFilter(filter, fields: $0.filterFields) }
+    }
+    /// What Return starts: the first match of a search, nothing without one.
+    private var first: WorkItem? { filter.isEmpty ? nil : pins.first?.element ?? due.first }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if store.pins.isEmpty {
-                    Text("Right-click any task, project or timer and choose Pin to start it here in one click.")
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, Space.l)
-                        .padding(.vertical, Space.l)
-                } else {
-                    SectionHeader("Pinned", trailing: "⌘1–⌘\(min(store.pins.count, 9))")
-                    ForEach(Array(store.pins.enumerated()), id: \.element.id) { index, item in
-                        WorkRow(item: item, shortcut: index < 9 ? index + 1 : nil, showsPin: false, log: { log(item) }) { start(item) }
+        let pins = pins, due = due, first = first
+        VStack(spacing: 0) {
+            if !store.pins.isEmpty {
+                // Looked up on Return, not captured: the field kept the first match from before a reorder (measured).
+                SearchField(prompt: "Search pinned tasks and projects", text: $query) { if let first = self.first { start(first) } }
+                Divider()
+            }
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if store.pins.isEmpty { noPins }
+                        rows(pins, first: first)
+                        if !due.isEmpty {
+                            SectionHeader("Due Today")
+                            ForEach(due) { item in
+                                PinnedRow(item: item, isFirstMatch: item == first, log: { log(item) }) { start(item) }
+                            }
+                        }
+                        if first == nil && !filter.isEmpty {
+                            Text("Nothing pinned or due today matches “\(filter)”.")
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, Space.l)
+                                .padding(.vertical, Space.s)
+                        }
                     }
+                    .padding(.vertical, Space.xs)
+                    .coordinateSpace(.named(Self.list))
                 }
-                let due = store.dueToday.filter { !store.isPinned($0) }
-                if !due.isEmpty {
-                    SectionHeader("Due Today")
-                    ForEach(due) { item in WorkRow(item: item, log: { log(item) }) { start(item) } }
+                // Nine rows, one per ⌘ number, and half of the tenth to say there are more.
+                .frame(maxHeight: Space.xs + PinnedRow.height * 9.5)
+                .fixedSize(horizontal: false, vertical: true)
+                // Dragging towards an edge brings the next row into view.
+                // ponytail: one row per crossing, so a long list takes a moving pointer; a timer if that's ever slow.
+                .onChange(of: landing) { old, new in
+                    guard let old, let new else { return }
+                    let next = min(max(new + (new > old ? 1 : -1), 0), pins.count - 1)
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { scroll.scrollTo(pins[next].element.id) }
                 }
             }
-            .padding(.bottom, Space.s)
         }
-        .frame(maxHeight: 420)
-        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private static let list = "pins"
+
+    private func rows(_ pins: [Pin], first: WorkItem?) -> some View {
+        ForEach(Array(pins.enumerated()), id: \.element.element.id) { row, pin in
+            let item = pin.element
+            let lifted = drag?.id == item.id
+            let aside = step(at: row, in: pins)
+            // The place it would have if dropped now, so the ⌘ numbers follow the drag.
+            let slot = lifted ? pins[landing ?? row].offset : pin.offset + aside
+            PinnedRow(item: item, shortcut: slot < 9 ? slot + 1 : nil, isFirstMatch: item == first,
+                      moveUp: row > 0 ? { move(pins, from: row, to: row - 1) } : nil,
+                      moveDown: row < pins.count - 1 ? { move(pins, from: row, to: row + 1) } : nil,
+                      log: { log(item) }) { start(item) }
+                .background {
+                    // Opaque only while lifted, over the rows it passes.
+                    Rectangle().fill(.background).shadow(color: .black.opacity(0.22), radius: 8, y: 3).opacity(lifted ? 1 : 0)
+                }
+                .offset(y: lifted ? drag?.offset ?? 0 : CGFloat(aside) * PinnedRow.height)
+                .zIndex(lifted ? 1 : 0)
+                // Ahead of the row's start button and title link; a click that doesn't travel still reaches them.
+                .highPriorityGesture(DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.list))
+                    .onChanged { value in
+                        // Kept between the first row and the last.
+                        drag = (item.id, min(max(value.translation.height, -CGFloat(row) * PinnedRow.height),
+                                             CGFloat(pins.count - 1 - row) * PinnedRow.height))
+                        let place = place(from: row, moved: value.translation.height, of: pins.count)
+                        if landing == nil { landing = row }
+                        if landing != place { withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { landing = place } }
+                    }
+                    .onEnded { value in
+                        move(pins, from: row, to: place(from: row, moved: value.translation.height, of: pins.count))
+                    }, including: pins.count > 1 ? .all : .subviews)
+        }
+    }
+
+    /// Rows a pin steps aside for the dragged one: one up or down if it lies between that one's old and new place.
+    private func step(at row: Int, in pins: [Pin]) -> Int {
+        guard let landing, let from = pins.firstIndex(where: { $0.element.id == drag?.id }) else { return 0 }
+        if row > from && row <= landing { return -1 }
+        if row < from && row >= landing { return 1 }
+        return 0
+    }
+
+    private func place(from row: Int, moved distance: CGFloat, of count: Int) -> Int {
+        min(max(row + Int((distance / PinnedRow.height).rounded()), 0), count - 1)
+    }
+
+    /// The gaps close and the order changes together, so the rows that stepped aside stay put and the dropped one
+    /// glides in.
+    private func move(_ pins: [Pin], from: Int, to: Int) {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+            store.movePin(from: pins[from].offset, to: pins[to].offset)
+            drag = nil
+            landing = nil
+        }
+    }
+
+    private var noPins: some View {
+        VStack(spacing: Space.s) {
+            Image(systemName: "pin")
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text("No pins yet").font(.headline)
+            Text("Right-click any task, project or timer and choose Pin to start it here in one click.")
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 320)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Space.xl)
+    }
+}
+
+/// A row of the Pinned page. Its key leads, like the track number in a music player: the shortcut at rest, a play
+/// button under the pointer, the live dot while its timer runs. A click anywhere but the title (which opens it in
+/// Teamwork) or Log starts it. Every row is as tall as the next, so a drag can count in rows.
+private struct PinnedRow: View {
+    @Environment(Store.self) private var store
+    @Environment(\.openURL) private var openURL
+    static let height: CGFloat = 48
+    let item: WorkItem
+    var shortcut: Int?
+    /// Return starts it: the first match of a search.
+    var isFirstMatch = false
+    /// One place up or down, for the menu and VoiceOver, where dragging isn't an option. Nil at either end.
+    var moveUp: (() -> Void)?
+    var moveDown: (() -> Void)?
+    let log: () -> Void
+    let start: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        let url = store.webURL(projectId: item.projectId, taskId: item.taskId)
+        let running = store.timer(for: item)?.running == true
+        let pinned = store.isPinned(item)
+        HStack(spacing: Space.s) {
+            key(running: running)
+            VStack(alignment: .leading, spacing: Space.xxs / 2) {
+                TitleLink(title: item.title, url: url, lineLimit: 1).allowsHitTesting(url != nil)
+                if let subtitle = item.subtitle {
+                    Text(subtitle).font(.callout).foregroundStyle(.rowSecondary(running)).lineLimit(1).allowsHitTesting(false)
+                }
+            }
+            Spacer(minLength: Space.s)
+            // Hidden also means out of the click order; VoiceOver reaches both through the row's actions.
+            HStack(spacing: Space.xs) {
+                Button(action: log) { Label("Log", systemImage: "clock.badge.checkmark") }
+                    .buttonStyle(RowIconStyle())
+                    .help("Log time without starting a timer")
+                if moveUp != nil || moveDown != nil {
+                    Image(systemName: "line.3.horizontal")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 22, height: 22)
+                        .contentShape(.rect)
+                        .onTapGesture {} // a click on the grip isn't a click on the row
+                        .pointerStyle(.grabIdle)
+                        .help("Drag to reorder")
+                }
+            }
+            .opacity(hovering ? 1 : 0)
+            .disabled(!hovering)
+            .animation(.easeOut(duration: 0.15), value: hovering)
+        }
+        .padding(.horizontal, Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: Self.height)
+        // Behind the row rather than around it, as in `WorkRow`, so the title link isn't nested in a button.
+        .background {
+            Button(action: start) { Color.clear }
+                .buttonStyle(RowStyle())
+                .keyboardShortcut(shortcut.map { KeyboardShortcut(KeyEquivalent(Character(String($0))), modifiers: .command) })
+        }
+        .onHover { hovering = $0 }
+        .runningHighlight(running)
+        .contextMenu {
+            Button("Start Timer", action: start)
+            Button("Log Time…", action: log)
+            Button(pinned ? "Unpin" : "Pin") { store.togglePin(item) }
+            if let url { Link("Open in Teamwork", destination: url) }
+            if moveUp != nil || moveDown != nil {
+                Divider()
+                Button("Move Up") { moveUp?() }.disabled(moveUp == nil)
+                Button("Move Down") { moveDown?() }.disabled(moveDown == nil)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([item.title, item.subtitle, running ? "timer running" : nil].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint("Starts a timer")
+        .accessibilityAction { start() }
+        .accessibilityActions {
+            Button("Log time to \(item.title)", action: log)
+            if let url { Button("Open in Teamwork") { openURL(url) } }
+            Button(pinned ? "Unpin" : "Pin") { store.togglePin(item) }
+            if let moveUp { Button("Move Up", action: moveUp) }
+            if let moveDown { Button("Move Down", action: moveDown) }
+        }
+    }
+
+    private func key(running: Bool) -> some View {
+        let play = hovering && !running
+        return Group {
+            if running {
+                LiveDot()
+            } else if hovering {
+                Image(systemName: "play.fill")
+            } else if isFirstMatch {
+                Image(systemName: "return")
+            } else if let shortcut {
+                Text("⌘\(shortcut)").monospacedDigit()
+            } else {
+                Image(systemName: "play.fill")
+            }
+        }
+        .font(.callout.weight(.medium))
+        .foregroundStyle(play ? AnyShapeStyle(.white) : isFirstMatch ? AnyShapeStyle(Brand.purple) : AnyShapeStyle(.primary.opacity(0.7)))
+        .frame(width: 34, height: 26)
+        .background(play ? AnyShapeStyle(Brand.purpleFill)
+                         : isFirstMatch ? AnyShapeStyle(Brand.purple.opacity(0.12)) : AnyShapeStyle(.quaternary.opacity(0.6)),
+                    in: .rect(cornerRadius: 7, style: .continuous))
+        .animation(hovering ? nil : .easeOut(duration: 0.15), value: hovering)
+        .allowsHitTesting(false)
     }
 }
 

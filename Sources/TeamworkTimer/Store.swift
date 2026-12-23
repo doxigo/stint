@@ -906,8 +906,10 @@ final class Store {
         save(pins, "pins")
     }
 
-    func movePins(from source: IndexSet, to destination: Int) {
-        pins.move(fromOffsets: source, toOffset: destination)
+    /// Puts the pin at place `from` in the place `to`; the pins between them move up or down one.
+    func movePin(from: Int, to: Int) {
+        guard from != to, pins.indices.contains(from), pins.indices.contains(to) else { return }
+        pins.insert(pins.remove(at: from), at: to)
         save(pins, "pins")
     }
 
