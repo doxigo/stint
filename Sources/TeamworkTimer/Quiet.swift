@@ -76,7 +76,7 @@ struct TimerPlayer: View {
         let timer = store.timers.first, next = timer == nil ? store.upNext : nil
         if let name = timer.map(store.name(of:)) ?? next?.item.name {
             let item = timer.flatMap(store.workItem(for:)) ?? next?.item
-            let edit = timer.map { timer in { edit(timer) } }
+            let edit = timer.map { timer in { self.edit(timer) } }
             Player(name: name, url: item.flatMap { store.webURL(projectId: $0.projectId, taskId: $0.taskId, ticket: $0.ticket) },
                    running: timer?.running == true, ready: timer != nil || store.timersLoaded, toggle: { Task { await store.pauseOrResume() } }, edit: edit) {
                 if let timer { ElapsedText(timer: timer) } else if let next { Text(next.time?.hoursMinutes ?? "–") }
