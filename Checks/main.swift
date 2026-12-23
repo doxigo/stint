@@ -288,6 +288,13 @@ let asset = { (name: String) in Updater.Release.Asset(name: name, browserDownloa
 check(Updater.Release(tagName: "v1", assets: [asset("Stint.dmg"), asset("Stint.zip")]).archive?.name == "Stint.zip"
       && Updater.Release(tagName: "v1", assets: [asset("Stint.dmg")]).archive?.name == "Stint.dmg"
       && Updater.Release(tagName: "v1", assets: []).archive == nil, "an update prefers the zip, else the disk image")
+// Both apps' releases are in one repo: Stint for Keito takes the newest of its own, never one of Stint's.
+let tagged = { (tag: String) in Updater.Release(tagName: tag, assets: []) }
+check(tagged("v0.6.10").version == "0.6.10" && tagged("keito-v0.6.10").version == "0.6.10", "the version in either app's tag")
+check(Updater.newestForKeito(in: ["v0.7.0", "keito-v0.6.9", "keito-v0.6.10", "v0.6.10"].map(tagged))?.tagName == "keito-v0.6.10"
+      && Updater.newestForKeito(in: [tagged("v0.7.0")]) == nil
+      && Updater.newestForKeito(in: [Updater.Release(tagName: "keito-v0.7.0", prerelease: true, assets: [])]) == nil,
+      "Stint for Keito updates from its own newest release, pre-releases aside")
 check(Updater.isFromGitHub(URL(string: "https://github.com/doxigo/stint/releases/download/v1/Stint.zip")!)
       && !Updater.isFromGitHub(URL(string: "http://github.com/doxigo/stint/releases/download/v1/Stint.zip")!)
       && !Updater.isFromGitHub(URL(string: "https://github.com.example.net/Stint.zip")!), "an update downloads from GitHub over HTTPS only")

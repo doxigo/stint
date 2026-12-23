@@ -12,9 +12,7 @@ struct TeamworkTimerApp: App {
         HotKey.apply(HotKey.saved) { Task { await store.pauseOrResume() } }
         Task {
             StatusItem.install(store)
-#if !KEITO
             Updater.shared.start(store)
-#endif
         }
     }
 

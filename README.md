@@ -2,11 +2,11 @@
   <img src="docs/screenshots/hero.png" alt="Stint: the main window and the menu bar popover" width="100%">
 </p>
 
-<h1 align="center">Stint for Teamwork</h1>
+<h1 align="center">Stint</h1>
 
 <p align="center">
-  A fast, native macOS menu bar timer for <a href="https://www.teamwork.com">Teamwork.com</a>.<br>
-  Built in SwiftUI for Apple silicon. An independent project, not made or endorsed by Teamwork.com.
+  Fast, native macOS menu bar timers for <a href="https://www.teamwork.com">Teamwork.com</a> and <a href="https://keito.ai">Keito</a>.<br>
+  Built in SwiftUI for Apple silicon. An independent project, not made or endorsed by Teamwork.com or Keito.
 </p>
 
 <p align="center">
@@ -17,11 +17,22 @@
 
 ---
 
+## Two apps
+
+| App | Tracks time in | Download |
+| --- | --- | --- |
+| **Stint for Teamwork** | [Teamwork.com](https://www.teamwork.com) | [`Stint.dmg`](https://github.com/doxigo/stint/releases/latest/download/Stint.dmg) |
+| **Stint for Keito** | [Keito](https://keito.ai) | [`Stint-for-Keito.dmg`](https://github.com/doxigo/stint/releases?q=keito), in its newest release |
+
+They come from one source but are separate apps, each with its own sign-in, settings, pins and menu bar item, so both can run at once. Each updates itself from its own releases.
+
 ## Why
 
 Teamwork's own desktop timer is an Electron 4 app that runs under Rosetta and feels it. Stint is a small native app that lives in the menu bar, uses Teamwork's own server timers (so a timer you start on the web shows up here, and the other way round), and keeps tracking down to a click or a keystroke.
 
 ## Features
+
+These are Stint for Teamwork's. Stint for Keito has most of them; [what differs](#stint-for-keito) is below.
 
 - **Menu bar first.** The running timer ticks in the menu bar as time, task and time, or just an icon, and turns into a purple pill while it runs.
 - **A popover for the whole day.** Today's timers and logged time, a week strip with daily totals, one-click Start and Pause, and your daily target from your Teamwork working hours (or your own, in Settings).
@@ -51,20 +62,30 @@ Teamwork's own desktop timer is an Electron 4 app that runs under Rosetta and fe
   </tr>
 </table>
 
-<sub>Screenshots use sample data.</sub>
+<sub>Screenshots show Stint for Teamwork, with sample data.</sub>
+
+## Stint for Keito
+
+The same menu bar timer for Keito: the popover, the window, pins, shortcuts, targets, idle detection and reminders. What differs:
+
+- **Stopping a timer saves its time**, so nothing stays paused and there is no Log step. Every entry has a play button that starts the same work again.
+- **Tickets.** An entry linked to a ticket, such as one started from Keito's Jira panel, shows the ticket with a link to it, and keeps that link when it's started again. Links to Jira need your Jira site in Settings › Account.
+- **A look of its own:** one soft teal, the week as bars and a simpler popover. Settings › General › Look switches to Stint for Teamwork's.
 
 ## Install
 
-1. Download `Stint.dmg` from the latest [release](https://github.com/doxigo/stint/releases) and open it.
-2. Drag **Stint** onto the Applications folder, then open it from Applications.
+1. Download the app from [the table above](#two-apps) and open the disk image: `Stint.dmg` for Teamwork, `Stint-for-Keito.dmg` for Keito.
+2. Drag the app onto the Applications folder, then open it from Applications.
 
-Releases are signed with a Developer ID and notarized once the signing secrets below are configured. Until then they are published as **unsigned releases**: macOS blocks the first launch. Open the app, click **Done** on the warning, then click **Open Anyway** in **System Settings › Privacy & Security › Security** (it's there for about an hour) and enter your login password to confirm. Or run `xattr -dr com.apple.quarantine "/Applications/Stint.app"`.
+Releases are signed with a Developer ID and notarized once the [signing secrets](#releases) are configured. Until then they are published as **unsigned releases**: macOS blocks the first launch. Open the app, click **Done** on the warning, then click **Open Anyway** in **System Settings › Privacy & Security › Security** (it's there for about an hour) and enter your login password to confirm. Or run `xattr -dr com.apple.quarantine "/Applications/Stint.app"` (`"/Applications/Stint for Keito.app"` for the other one).
 
-Requires macOS 26 or later. After that, Stint updates itself from these releases. To turn that off, open Settings › Updates.
+Requires macOS 26 or later on Apple silicon. After that, each app updates itself. To turn that off, open Settings › Updates.
 
 ## Sign in
 
 Open the window (⌘0 from the popover), then **Sign In** at the bottom of the sidebar.
+
+### Stint for Teamwork
 
 - **Sign in with Teamwork**: Teamwork's login page opens in a Stint window. Sign in (single sign-on works too) and the window closes by itself. It keeps no Teamwork cookies afterwards. Release builds offer this once Stint's own Teamwork app is registered. Builds without it (including your own builds from source) show the two options below instead.
 
@@ -73,7 +94,13 @@ Under **Advanced**:
 - **API token**: in Teamwork, open your profile, choose **Edit My Details**, then **API & Mobile**, and copy the token. Enter your site (for example `acme.teamwork.com`) and the token.
 - **Your own app** (OAuth): create an app in your site's Developer Portal (`https://<your-site>/developer`), add a redirect URL, and paste its client ID and secret. The redirect can be `stint://oauth/callback` or a loopback address such as `http://localhost:8123` (the default).
 
-Credentials are stored in your Keychain. Builds signed without an Apple Developer certificate ask for your login password once after each update; choose **Always Allow**.
+### Stint for Keito
+
+On Keito's [API & Developers](https://app.keito.ai/settings/developers) page, copy your **Company ID** and create an API key with **All permitted operations**; a read-only key can't start timers. The key is under **Personal API keys**, or under **Integration keys** for owners and administrators. Keito shows it once. Paste both into Stint for Keito.
+
+### Where it's kept
+
+Credentials are stored in your Keychain, each app's apart. Builds signed without an Apple Developer certificate ask for your login password once after each update; choose **Always Allow**.
 
 ## Keyboard
 
@@ -91,7 +118,7 @@ Credentials are stored in your Keychain. Builds signed without an Apple Develope
 | ⌘R | Refresh |
 | ⌘F | Filter the page by task, project or notes |
 
-A global Start/Pause shortcut can be set in Settings.
+A global Start/Pause shortcut can be set in Settings. In Stint for Keito, pausing is stopping, which saves the time.
 
 ## Build from source
 
@@ -102,13 +129,15 @@ You need macOS 26 and either Xcode 26 or the Command Line Tools.
 ./bundle.sh   # builds, signs and installs both apps: "/Applications/Stint.app" and "/Applications/Stint for Keito.app"
 ```
 
-`bundle.sh` signs with a self-signed identity it creates once in `.signing/` (git-ignored), so the Keychain keeps recognising the app between local builds. "Sign in with Teamwork" needs the built-in client from `TEAMWORK_CLIENT_ID` and `TEAMWORK_CLIENT_SECRET`; without them, a local install keeps the client of the Stint it replaces, so rebuilding never drops it. Release builds only take it from those variables. Every push to `main` runs checks and a release build on GitHub Actions. A `v*` tag publishes a release: signed, notarized and stapled when the secrets below exist, otherwise an unsigned release whose notes say how to open it.
+`bundle.sh` installs neither app unless both compile, so a change to the code they share reaches both. `KEITO=0 ./bundle.sh` makes Stint for Teamwork alone, `KEITO=1 ./bundle.sh` Stint for Keito alone.
 
-### Stint for Keito
+It signs with a self-signed identity it creates once in `.signing/` (git-ignored), so the Keychain keeps recognising the app between local builds. "Sign in with Teamwork" needs the built-in client from `TEAMWORK_CLIENT_ID` and `TEAMWORK_CLIENT_SECRET`; without them, a local install keeps the client of the Stint it replaces, so rebuilding never drops it. Release builds only take it from those variables. Every push to `main` runs the checks and a release build on GitHub Actions.
 
-"Stint for Keito" is the same source built as a second app, for [Keito](https://keito.ai), and installed beside Stint. `./bundle.sh` always makes both, and installs neither unless both compile, so a fix to the code they share reaches both; `KEITO=0 ./bundle.sh` makes Stint alone and `KEITO=1 ./bundle.sh` Stint for Keito alone. It has its own bundle ID, icon and colours, so sign-in, settings, pins and the menu bar item are separate and both can run at once. Stopping a Keito timer saves its time, so there is no Log step; today's entries can be resumed instead. An entry linked to a ticket, such as one started from Keito's Jira panel, shows the ticket with a link to it, and keeps that link when it's started again. Links to Jira need your Jira site in Settings › Account. Sign in with a Company ID and a personal API key. It has a look of its own, Quiet, and Settings › General › Look switches to Stint's. It is a local build only: releases and automatic updates are Stint's.
+### Releases
 
-For public releases, configure these GitHub Actions secrets:
+A `v*` tag publishes both apps, each as a release of its own: `v0.7.0` with `Stint.dmg`, and `keito-v0.7.0` with `Stint-for-Keito.dmg`. A `keito-v*` tag publishes Stint for Keito alone. Only Stint for Teamwork's release is GitHub's "latest", because that's the one it updates itself from.
+
+They are signed, notarized and stapled when these GitHub Actions secrets exist, otherwise unsigned, with notes that say how to open them:
 
 - `MACOS_CERTIFICATE_P12`: base64-encoded Developer ID Application certificate, including its private key.
 - `MACOS_CERTIFICATE_PASSWORD`: the exported certificate's password.
@@ -122,7 +151,7 @@ For a signed local release, import your Developer ID Application identity, creat
 SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE="your-profile" ./bundle.sh
 ```
 
-The notarized disk image is `build/Stint.dmg`. Local builds without these variables use the development signing identity and are not public release artifacts.
+The notarized disk images are `build/Stint.dmg` and `build/Stint-for-Keito.dmg`. Local builds without these variables use the development signing identity and are not public release artifacts.
 
 Account data is isolated by site and user. Pins, recents and idle adjustments saved before that are adopted once by the first account that signs in.
 
@@ -157,4 +186,4 @@ Checks/                    assert checks and anonymised API fixtures
 
 ## Disclaimer
 
-An independent project, not affiliated with or endorsed by Teamwork.com. "Teamwork" and the Teamwork brand colours belong to their owners.
+An independent project, not affiliated with or endorsed by Teamwork.com or Keito. "Teamwork", the Teamwork brand colours and "Keito" belong to their owners.

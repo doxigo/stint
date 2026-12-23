@@ -4,6 +4,7 @@ import plistlib
 import shutil
 import subprocess
 import tempfile
+import textwrap
 
 with tempfile.TemporaryDirectory(prefix='teamwork-bundle-checks-') as tmp:
     root = Path(tmp)
@@ -67,9 +68,9 @@ if name == 'xcrun' and 'notarytool' in sys.argv and os.environ.get('FAIL_NOTARY'
     calls = (root / 'calls').read_text()
     assert 'codesign --force --sign -' in calls, 'explicit unsigned release is ad-hoc signed'
     assert 'notarytool' not in calls and 'stapler' not in calls, 'unsigned release never claims notarization'
-    assert (root / 'build/Stint.dmg').exists(), 'unsigned release produces the disk image'
-    assert (root / 'build/Stint.zip').exists(), 'and the zip Stint updates itself from'
-    assert 'KEITO' not in calls and not (root / 'build/Stint for Keito.app').exists(), 'a release is Stint alone'
+    for name, file in [('Stint', 'Stint'), ('Stint for Keito', 'Stint-for-Keito')]:
+        assert f'hdiutil create -volname {name} -srcfolder' in calls and (root / f'build/{file}.dmg').exists(), 'an unsigned release produces a disk image of each app'
+        assert f'ditto -c -k --keepParent build/{name}.app build/{file}.zip' in calls, 'and the zip it updates itself from, with that app alone'
     (root / 'calls').unlink()
     # A local install keeps the installed Stint's built-in client; releases and explicit env vars never take it.
     (root / '.signing').mkdir()
@@ -111,9 +112,9 @@ if name == 'xcrun' and 'notarytool' in sys.argv and os.environ.get('FAIL_NOTARY'
     signed_release = dict(local, SIGNING_IDENTITY='Developer ID Application: Fixture (TEST)', NOTARY_PROFILE='profile')
     for release in [dict(env, UNSIGNED_RELEASE='1'), dict(local, UNSIGNED_RELEASE='1'), signed_release]:
         run = subprocess.run(['sh', 'bundle.sh'], cwd=root, env=release, capture_output=True)
-        assert run.returncode == 0 and resources('Stint') == {'AppIcon.icns': b'fixture'}, 'a release never gets a logo'
+        assert run.returncode == 0 and resources('Stint') == {'AppIcon.icns': b'fixture'} and resources('Stint for Keito') == {'AppIcon.icns': b'keito'}, 'a release never gets a logo'
     shutil.rmtree(root / '.logos')
-    # KEITO=1 builds and installs an app of its own beside Stint, and is never a release.
+    # KEITO=1 builds and installs an app of its own beside Stint, or makes a release of that one alone.
     install_fake('com.doxigo.TeamworkTimer')
     before = (installed / 'Contents/Info.plist').read_bytes()
     legacy = root / 'Applications/Teamwork Timer.app/Contents'
@@ -128,9 +129,10 @@ if name == 'xcrun' and 'notarytool' in sys.argv and os.environ.get('FAIL_NOTARY'
     assert (keito / 'MacOS/StintKeito').read_text() == 'keito' and (keito / 'Resources/AppIcon.icns').read_bytes() == b'keito'
     assert (root / 'Applications/Stint for Keito.app').exists(), 'it installs under its own name'
     assert (installed / 'Contents/Info.plist').read_bytes() == before and legacy.exists(), 'and leaves Stint alone'
-    for release in [dict(env, UNSIGNED_RELEASE='1'), dict(local, UNSIGNED_RELEASE='1'), dict(env)]:
-        run = subprocess.run(['sh', 'bundle.sh'], cwd=root, env=dict(release, KEITO='1'), capture_output=True)
-        assert run.returncode != 0 and b'no releases' in run.stderr, 'KEITO=1 never makes a release'
+    def archives(): return sorted(path.name for path in (root / 'build').iterdir() if path.is_file())
+    for archive in archives(): (root / 'build' / archive).unlink()
+    run = subprocess.run(['sh', 'bundle.sh'], cwd=root, env=dict(env, KEITO='1', UNSIGNED_RELEASE='1'), capture_output=True)
+    assert run.returncode == 0 and archives() == ['Stint-for-Keito.dmg', 'Stint-for-Keito.zip'], run.stderr.decode()
     # Without KEITO a local build makes and installs both, so a shared change reaches both; or neither, if one won't
     # compile. KEITO=0 makes Stint alone.
     second = root / 'Applications/Stint for Keito.app'
@@ -169,6 +171,35 @@ if name == 'xcrun' and 'notarytool' in sys.argv and os.environ.get('FAIL_NOTARY'
     assert image < signed < submit < staple < validate, 'disk image is signed, then notarized, then stapled'
     assert (root / 'build/Stint.zip').exists() and any(line.startswith('ditto -c -k') for line in calls[validate:]), 'the update zip is made from the notarized app'
     assert '--options runtime' in calls[next(i for i, line in enumerate(calls) if line.startswith('codesign --force'))], 'app is signed with the hardened runtime first'
+    assert any('stapler staple build/Stint-for-Keito.dmg' in line for line in calls), 'Stint for Keito is notarized too'
+    # The workflow's own publishing step: a release for each app. Installed Stints update from GitHub's latest release,
+    # so Stint for Keito's files stay out of Stint's release and its own is never the latest.
+    step = Path('.github/workflows/build.yml').read_text().split('- name: Release\n')[1].split('run: |\n')[1].split('\n      - name:')[0]
+    gh = bin_dir / 'gh'
+    gh.write_text('''#!/usr/bin/env python3
+import sys
+if sys.argv[2] == 'view': print('v0.6.7')
+else: open('releases', 'a').write('|'.join(sys.argv[3:]) + '\\n' + open(sys.argv[sys.argv.index('--notes-file') + 1]).read())
+''')
+    gh.chmod(0o755)
+    (bin_dir / 'git').write_text('#!/bin/sh\necho abc123\n')
+    (bin_dir / 'git').chmod(0o755)
+    (root / '.github').mkdir()
+    shutil.copy('.github/unsigned-release.md', root / '.github')
+    def published(tag, signed):
+        (root / 'releases').unlink(missing_ok=True)
+        run = subprocess.run(['bash', '-e', '-c', textwrap.dedent(step)], cwd=root, capture_output=True, env=dict(
+            env, GITHUB_REF_NAME=tag, KEITO='1' if tag.startswith('keito-') else '', SIGNED=signed, RUNNER_TEMP=str(root)))
+        assert run.returncode == 0, run.stderr.decode()
+        return (root / 'releases').read_text()
+    notes = f'--notes-file|{root}/notes.md|--generate-notes|--notes-start-tag|v0.6.7'
+    stint = f'v0.7.0|build/Stint.dmg|build/Stint.zip|--title|Stint 0.7.0|{notes}|--verify-tag|--latest\n'
+    keito = f'keito-v0.7.0|build/Stint-for-Keito.dmg|build/Stint-for-Keito.zip|--title|Stint for Keito 0.7.0|{notes}|--target|abc123|--latest=false\n'
+    assert published('v0.7.0', 'true') == stint + keito, 'a v tag releases both apps, apart'
+    assert published('keito-v0.7.0', 'true') == keito, 'a keito-v tag Stint for Keito alone'
+    unsigned = published('v0.7.0', 'false').split(keito)
+    assert '`Stint.dmg`' in unsigned[0] and '"/Applications/Stint.app"' in unsigned[0] and 'Keito' not in unsigned[0], unsigned[0]
+    assert '`Stint-for-Keito.dmg`' in unsigned[1] and '"/Applications/Stint for Keito.app"' in unsigned[1] and '{' not in ''.join(unsigned), unsigned[1]
 # The app takes its sign-in redirect (appRedirect in Models.swift); the repo never carries a client.
 source = plistlib.loads(Path('Info.plist').read_bytes())
 assert ['stint'] in [kind.get('CFBundleURLSchemes') for kind in source.get('CFBundleURLTypes', [])], 'Info.plist registers stint://'

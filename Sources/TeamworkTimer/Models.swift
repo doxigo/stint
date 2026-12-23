@@ -399,7 +399,7 @@ struct Credentials: Codable, Sendable {
 func registerSettingDefaults() {
     UserDefaults.standard.register(defaults: [
         "idleEnabled": true, "idleMinutes": 10, "menuBarHighlight": true,
-        "longTimerAlert": true, "endOfDayNudge": !Product.isKeito, "autoUpdate": !Product.isKeito, "roundingStep": 15,
+        "longTimerAlert": true, "endOfDayNudge": !Product.isKeito, "autoUpdate": true, "roundingStep": 15,
         "quietLook": Product.isKeito,
     ])
 }

@@ -16,10 +16,8 @@ struct GeneralSettings: View {
     @AppStorage("remindersEnabled") private var remindersEnabled = false
     @AppStorage("longTimerAlert") private var longTimerAlert = true
     @AppStorage("endOfDayNudge") private var endOfDayNudge = true
-#if !KEITO
     @AppStorage("autoUpdate") private var autoUpdate = true
     private let updater = Updater.shared
-#endif
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -124,21 +122,19 @@ struct GeneralSettings: View {
             .onChange(of: remindersEnabled || longTimerAlert || endOfDayNudge) { _, on in
                 if on { Task { await Reminders.requestPermission() } }
             }
-#if !KEITO
             Section {
                 Toggle("Install updates automatically", isOn: $autoUpdate)
-                LabeledContent("Stint \(Updater.current)") { updateStatus }
+                LabeledContent("\(Product.name) \(Updater.current)") { updateStatus }
                 if case .failed(let message) = updater.status {
-                    Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                    Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Look.red)
                 }
             } header: {
                 Text("Updates")
             } footer: {
-                Text(autoUpdate ? "Checks for a new version every few hours and installs it in the background. Stint restarts into it once you're away with no timer running."
-                                : "Stint only checks when you click Check Now.")
+                Text(autoUpdate ? "Checks for a new version every few hours and installs it in the background. \(Product.name) restarts into it once you're away with no timer running."
+                                : "\(Product.name) only checks when you click Check Now.")
                     .foregroundStyle(.secondary)
             }
-#endif
         }
         .formStyle(.grouped)
     }
@@ -160,7 +156,6 @@ struct GeneralSettings: View {
         }
     }
 
-#if !KEITO
     @ViewBuilder private var updateStatus: some View {
         switch updater.status {
         case .checking:
@@ -184,8 +179,6 @@ struct GeneralSettings: View {
             }
         }
     }
-
-#endif
 
     /// Teamwork's working-day lengths, one per working weekday.
     private var teamworkDays: [TimeInterval] {

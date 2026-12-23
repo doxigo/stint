@@ -1,21 +1,16 @@
 #!/bin/sh
-# Builds and installs both apps without Xcode: "Stint.app" (for Teamwork) and "Stint for Keito.app", the same
-# source as an app of its own beside it (see `Product` in Models.swift). Always both on this Mac, so a change to the
-# code they share never reaches only one. KEITO=0 makes Stint alone, KEITO=1 Stint for Keito alone, and a release
-# is always Stint alone.
+# Builds both apps without Xcode: "Stint.app" (for Teamwork) and "Stint for Keito.app", the same source as an app of
+# its own beside it (see `Product` in Models.swift). It installs them on this Mac or, for a release, makes a disk image
+# and a zip of each. Always both, so a change to the code they share never reaches only one; KEITO=0 makes Stint alone
+# and KEITO=1 Stint for Keito alone.
 set -eu
 cd "$(dirname "$0")"
 both=
-[ -n "${KEITO:-}${CI:-}${SIGNING_IDENTITY:-}${UNSIGNED_RELEASE:-}" ] || both=1
+[ -n "${KEITO:-}" ] || both=1
 [ "${KEITO:-}" != 0 ] || KEITO=
-name=Stint bundle_id=com.doxigo.TeamworkTimer binary=TeamworkTimer
+name=Stint file=Stint bundle_id=com.doxigo.TeamworkTimer binary=TeamworkTimer
 if [ -n "${KEITO:-}" ]; then
-    name="Stint for Keito" bundle_id=com.doxigo.StintKeito binary=StintKeito
-    # Local builds only: Stint updates itself from the first zip of a release, which must stay Stint's.
-    if [ -n "${CI:-}${SIGNING_IDENTITY:-}${UNSIGNED_RELEASE:-}" ]; then
-        echo "KEITO=1 makes local builds only, no releases." >&2
-        exit 1
-    fi
+    name="Stint for Keito" file=Stint-for-Keito bundle_id=com.doxigo.StintKeito binary=StintKeito
 fi
 if [ -n "${SIGNING_IDENTITY:-}" ]; then
     case "$SIGNING_IDENTITY" in
@@ -44,13 +39,13 @@ compile() {
     if [ -n "$1" ]; then swift build -c release --scratch-path .build/keito -Xswiftc -DKEITO; else swift build -c release; fi
 }
 if [ -n "$both" ]; then
-    # Both compile before either is installed: a slip in one leaves both apps as they were.
+    # Both compile before either is installed or packaged: a slip in one leaves both apps as they were.
     compile "" & stint=$!
     compile 1 & keito=$!
     failed=
     wait "$stint" || failed=1
     wait "$keito" || failed=1
-    [ -z "$failed" ] || { echo "Nothing was installed: both apps have to compile." >&2; exit 1; }
+    [ -z "$failed" ] || { echo "Nothing was installed or packaged: both apps have to compile." >&2; exit 1; }
     KEITO=0 sh ./bundle.sh
     KEITO=1 sh ./bundle.sh
     exit
@@ -104,10 +99,10 @@ fi
 make_dmg() {
     stage=$(mktemp -d)
     chmod 755 "$stage" # mktemp makes it owner-only; the volume root inherits this
-    ditto "$app" "$stage/Stint.app"
+    ditto "$app" "$stage/$name.app"
     ln -s /Applications "$stage/Applications"
     rm -f "$1"
-    hdiutil create -volname "Stint" -srcfolder "$stage" -format UDZO -ov "$1" >/dev/null
+    hdiutil create -volname "$name" -srcfolder "$stage" -format UDZO -ov "$1" >/dev/null
     rm -rf "$stage"
 }
 
@@ -118,7 +113,7 @@ if [ -n "${SIGNING_IDENTITY:-}" ]; then
     codesign --force --options runtime --timestamp --sign "$SIGNING_IDENTITY" "$app"
     codesign --verify --deep --strict "$app"
     # Apple's flow for disk images: sign the image, notarize it (which covers the app inside), staple it.
-    archive="build/Stint.dmg"
+    archive="build/$file.dmg"
     make_dmg "$archive"
     codesign --force --timestamp --sign "$SIGNING_IDENTITY" "$archive"
     if [ -n "${NOTARY_KEYCHAIN:-}" ]; then
@@ -128,9 +123,9 @@ if [ -n "${SIGNING_IDENTITY:-}" ]; then
     fi
     xcrun stapler staple "$archive"
     xcrun stapler validate "$archive"
-    # What Stint updates itself from (Updater.swift): unpacked without mounting an image.
+    # What the app updates itself from (Updater.swift): unpacked without mounting an image.
     xcrun stapler staple "$app"
-    ditto -c -k --keepParent "$app" build/Stint.zip
+    ditto -c -k --keepParent "$app" "build/$file.zip"
     echo "$archive"
     exit 0
 fi
@@ -139,9 +134,9 @@ fi
 if [ -n "${UNSIGNED_RELEASE:-}" ]; then
     codesign --force --sign - "$app"
     codesign --verify --deep --strict "$app"
-    archive="build/Stint.dmg"
+    archive="build/$file.dmg"
     make_dmg "$archive"
-    ditto -c -k --keepParent "$app" build/Stint.zip # what Stint updates itself from (Updater.swift)
+    ditto -c -k --keepParent "$app" "build/$file.zip" # what the app updates itself from (Updater.swift)
     echo "$archive"
     exit 0
 fi

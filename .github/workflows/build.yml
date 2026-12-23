@@ -3,7 +3,8 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    # v0.7.0 releases both apps, keito-v0.7.0 Stint for Keito alone.
+    tags: ["v*", "keito-v*"]
   pull_request:
   workflow_dispatch:
 
@@ -23,11 +24,13 @@ jobs:
         run: swift build -c release
 
   release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     needs: build
     runs-on: macos-26
     permissions:
       contents: write
+    env:
+      KEITO: ${{ startsWith(github.ref_name, 'keito-') && '1' || '' }} # for bundle.sh: empty makes both apps
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -78,7 +81,7 @@ jobs:
           xcrun notarytool store-credentials TeamworkTimer --keychain "$keychain" --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID"
       - name: Version from tag
         run: |
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${GITHUB_REF_NAME#v}" Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${GITHUB_REF_NAME##*v}" Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" Info.plist
       # Stint's built-in Teamwork app for "Sign in with Teamwork"; without these secrets the release offers an
       # API token or your own app instead. The TEAMWORK_REDIRECT variable (optional) picks its redirect; see bundle.sh.
@@ -96,17 +99,25 @@ jobs:
           TEAMWORK_CLIENT_SECRET: ${{ secrets.TEAMWORK_CLIENT_SECRET }}
           TEAMWORK_REDIRECT: ${{ vars.TEAMWORK_REDIRECT }}
         run: UNSIGNED_RELEASE=1 ./bundle.sh
+      # A release for each app. Installed Stints update from the first zip (until 0.6.3 the first disk image) of GitHub's
+      # "latest" release, so Stint for Keito's files never go into Stint's, and its own release is never the latest.
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
           SIGNED: ${{ steps.mode.outputs.signed }}
         run: |
-          if [ "$SIGNED" = true ]; then
-            gh release create "$GITHUB_REF_NAME" build/Stint.dmg build/Stint.zip --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
-          else
-            gh release create "$GITHUB_REF_NAME" build/Stint.dmg build/Stint.zip --verify-tag --title "$GITHUB_REF_NAME" --generate-notes \
-              --notes-file .github/unsigned-release.md
-          fi
+          version=${GITHUB_REF_NAME##*v}
+          previous=$(gh release view --json tagName -q .tagName)
+          publish() {
+            tag=$1 name=$2 file=$3
+            shift 3
+            : > "$RUNNER_TEMP/notes.md"
+            [ "$SIGNED" = true ] || sed "s/{name}/$name/g; s/{file}/$file/g" .github/unsigned-release.md > "$RUNNER_TEMP/notes.md"
+            gh release create "$tag" "build/$file.dmg" "build/$file.zip" --title "$name $version" \
+              --notes-file "$RUNNER_TEMP/notes.md" --generate-notes --notes-start-tag "$previous" "$@"
+          }
+          [ -n "$KEITO" ] || publish "v$version" Stint Stint --verify-tag --latest
+          publish "keito-v$version" "Stint for Keito" Stint-for-Keito --target "$(git rev-parse HEAD)" --latest=false
       - name: Clean signing credentials
         if: always()
         run: |

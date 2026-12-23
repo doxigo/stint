@@ -1,10 +1,10 @@
-#if !KEITO // Stint's releases hold Stint alone
 import AppKit
 import CryptoKit
 import Security
 
-/// Keeps Stint current from its GitHub releases: checks every few hours, installs a newer build over this one in the
+/// Keeps the app current from its GitHub releases: checks every few hours, installs a newer build over this one in the
 /// background, and restarts into it once you're away with no timer running (quitting or logging out picks it up too).
+/// Stint and Stint for Keito each have releases of their own.
 /// ponytail: trusts the release as much as a manual download (TLS to GitHub plus the asset's digest); a Developer ID
 /// build also requires its own team's signature. Add EdDSA-signed feeds (Sparkle) if releases ever leave GitHub.
 @MainActor @Observable
@@ -22,10 +22,12 @@ final class Updater {
             let digest: String?
         }
         let tagName: String
+        var prerelease: Bool?
         let assets: [Asset]
-        var version: String { tagName.hasPrefix("v") ? String(tagName.dropFirst()) : tagName }
+        /// "0.6.7", of Stint's "v0.6.7" and of Stint for Keito's "keito-v0.6.7".
+        var version: String { String(tagName.drop { !$0.isNumber }) }
         /// What an update installs from: the zip, else the disk image (all that releases up to 0.6.3 have).
-        /// The zip unpacks without mounting anything; macOS can refuse Stint the files of a mounted image
+        /// The zip unpacks without mounting anything; macOS can refuse an app the files of a mounted image
         /// (a removable volume, under Privacy & Security), which stopped updates with a permission error.
         var archive: Asset? {
             assets.first { $0.name.hasSuffix(".zip") } ?? assets.first { $0.name.hasSuffix(".dmg") }
@@ -35,7 +37,9 @@ final class Updater {
     static let shared = Updater()
     static var automatic: Bool { UserDefaults.standard.bool(forKey: "autoUpdate") } // on by default: `registerSettingDefaults`
     static let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-    private static let latest = URL(string: "https://api.github.com/repos/doxigo/stint/releases/latest")!
+    /// Stint's newest release is GitHub's "latest". Stint for Keito's never is, as every Stint out there would try to
+    /// install it, so it looks for its own in the list.
+    private static let releases = URL(string: "https://api.github.com/repos/doxigo/stint/releases" + (Product.isKeito ? "" : "/latest"))!
     private static let checkEvery: TimeInterval = 6 * 3600
     private static let awayFor: TimeInterval = 5 * 60
     /// Ephemeral, like the Teamwork client's: GitHub's answers and the downloaded image leave no cache or cookies
@@ -50,6 +54,11 @@ final class Updater {
     /// "0.5.10" is newer than "0.5.9".
     nonisolated static func isNewer(_ version: String, than other: String) -> Bool {
         version.compare(other, options: .numeric) == .orderedDescending
+    }
+
+    nonisolated static func newestForKeito(in releases: [Release]) -> Release? {
+        releases.filter { $0.tagName.hasPrefix("keito-v") && $0.prerelease != true }
+            .max { isNewer($1.version, than: $0.version) }
     }
 
     /// Whether an asset's download is GitHub's own, over HTTPS: the only place an update is fetched from.
@@ -79,15 +88,16 @@ final class Updater {
         checkedAt = .now
         status = .checking
         do {
-            var request = URLRequest(url: Self.latest)
+            var request = URLRequest(url: Self.releases)
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
             let (data, response) = try await Self.session.data(for: request)
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard code == 200 else { throw Failure("GitHub answered \(code); try again later.") }
             let decoder = JSONDecoder()
             decoder.keyDecodingStrategy = .convertFromSnakeCase
-            let release = try decoder.decode(Release.self, from: data)
-            guard Self.isNewer(release.version, than: Self.current) else { status = .upToDate; return }
+            let release = try Product.isKeito ? Self.newestForKeito(in: decoder.decode([Release].self, from: data))
+                                              : decoder.decode(Release.self, from: data)
+            guard let release, Self.isNewer(release.version, than: Self.current) else { status = .upToDate; return }
             self.release = release
             status = .available(release.version)
             if install { await self.install() }
@@ -104,7 +114,7 @@ final class Updater {
         defer { if let work { try? FileManager.default.removeItem(at: work) } }
         do {
             guard !app.path.contains("/AppTranslocation/") else {
-                throw Failure("Move Stint to your Applications folder to install updates.")
+                throw Failure("Move \(Product.name) to your Applications folder to install updates.")
             }
             guard let disk = release.archive else { throw Failure("Version \(release.version) has nothing to install from.") }
             guard Self.isFromGitHub(disk.browserDownloadUrl) else {
@@ -113,7 +123,7 @@ final class Updater {
             let (download, response) = try await Self.session.download(from: disk.browserDownloadUrl)
             // An error page would only fail the checksum below, and read as a damaged download.
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-            guard code == 200 else { throw Failure("GitHub answered \(code) for the download; Stint will try again later.") }
+            guard code == 200 else { throw Failure("GitHub answered \(code) for the download; \(Product.name) will try again later.") }
             // Next to the installed app, on its volume, so the swap below is a rename.
             let folder = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask,
                                                      appropriateFor: app, create: true)
@@ -140,7 +150,7 @@ final class Updater {
         NSApp.terminate(nil)
     }
 
-    /// Restarting then loses nothing: no timer running (so no idle time to ask about), Stint in the background,
+    /// Restarting then loses nothing: no timer running (so no idle time to ask about), the app in the background,
     /// and no input for a while.
     private var isAway: Bool {
         store?.runningTimer == nil && !NSApp.isActive
@@ -152,7 +162,7 @@ final class Updater {
         // Required: GitHub gives every release asset one, so a release without it isn't installed unchecked.
         guard let digest else { throw Failure("GitHub gave no checksum for the update, so it wasn't installed.") }
         let hash = SHA256.hash(data: try Data(contentsOf: image)).map { String(format: "%02x", $0) }.joined()
-        guard digest == "sha256:\(hash)" else { throw Failure("The download was damaged; Stint will try again later.") }
+        guard digest == "sha256:\(hash)" else { throw Failure("The download was damaged; \(Product.name) will try again later.") }
         let staged: URL
         if image.pathExtension == "zip" {
             let unpacked = folder.appending(path: "unpacked")
@@ -164,10 +174,10 @@ final class Updater {
             let mount = folder.appending(path: "mount")
             try run("/usr/bin/hdiutil", "attach", image.path, "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", mount.path)
             defer { try? run("/usr/bin/hdiutil", "detach", mount.path, "-force") }
-            // ditto reads the image, not Stint: see `Release.archive`.
-            staged = folder.appending(path: "Stint.app")
-            do { try run("/usr/bin/ditto", mount.appending(path: "Stint.app").path, staged.path) }
-            catch { throw Failure("macOS didn't let Stint read the update. Allow Removable Volumes for Stint in System Settings › Privacy & Security › Files and Folders, or download the new version from GitHub.") }
+            // ditto reads the image, not the app: see `Release.archive`.
+            staged = folder.appending(path: "\(Product.name).app")
+            do { try run("/usr/bin/ditto", mount.appending(path: "\(Product.name).app").path, staged.path) }
+            catch { throw Failure("macOS didn't let \(Product.name) read the update. Allow Removable Volumes for it in System Settings › Privacy & Security › Files and Folders, or download the new version from GitHub.") }
         }
         let version = Bundle(url: staged)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         guard isNewer(version, than: current) else { throw Failure("The update is version \(version), not newer than \(current).") }
@@ -186,7 +196,7 @@ final class Updater {
               SecRequirementCreateWithString(requirement as CFString, [], &compiled) == errSecSuccess,
               SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckAllArchitectures),
                                          compiled) == errSecSuccess
-        else { throw Failure("The update isn't signed as Stint, so it wasn't installed.") }
+        else { throw Failure("The update isn't signed as \(Product.name), so it wasn't installed.") }
     }
 
     /// This build's Developer ID team; nil for ad-hoc and local builds.
@@ -216,4 +226,3 @@ final class Updater {
         init(_ message: String) { errorDescription = message }
     }
 }
-#endif
