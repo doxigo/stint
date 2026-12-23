@@ -63,14 +63,17 @@ actor TeamworkClient {
     /// custom domain that the API host only reaches through a Launchpad redirect.
     func me() async throws -> (id: Int, name: String, dayLength: TimeInterval?, hours: [Int: TimeInterval]?, web: URL?) {
         let me = try await get(MeResponse.self, "projects/api/v3/me.json").person
-        // Optional: without working hours (or access to them) the target falls back to lengthOfDay.
+        // Side by side: launch waits for both before it shows a timer.
         let today = Date.now.formatted(.iso8601.year().month().day())
-        let hours = try? await get(WorkloadResponse.self, "projects/api/v3/workload.json", [
+        async let workload = get(WorkloadResponse.self, "projects/api/v3/workload.json", [
             .init(name: "userIds", value: String(me.id)), .init(name: "startDate", value: today), .init(name: "endDate", value: today),
             .init(name: "include", value: "users.workingHours,users.workingHours.workingHoursEntry"),
-        ]).hours
+        ])
+        async let account = get(AccountResponse.self, "account.json")
+        // Optional: without working hours (or access to them) the target falls back to lengthOfDay.
+        let hours = try? await workload.hours
         // Optional too: without it, links open on the API host.
-        let web = try? await get(AccountResponse.self, "account.json").account.URL
+        let web = try? await account.account.URL
         return (me.id, "\(me.firstName) \(me.lastName)".trimmingCharacters(in: .whitespaces),
                 me.lengthOfDay.flatMap { $0 > 0 ? $0 * 3600 : nil }, hours, web.flatMap(normalizedSite))
     }
@@ -224,7 +227,10 @@ actor TeamworkClient {
 
     private func tasks(_ filters: [URLQueryItem], projectId: Int?, projectName: String?,
                        allPages: Bool = true) async throws -> [(task: TWTask, item: WorkItem)] {
-        let items = filters + [.init(name: "include", value: "projects,tasklists"), .init(name: "pageSize", value: "50")]
+        // Pages load one after another, so a whole list asks for 500 at a time, the most Teamwork gives on most v3
+        // lists (were it to give fewer here, `hasMore` still walks the rest). One page of a search stays at 50.
+        let items = filters + [.init(name: "include", value: "projects,tasklists"),
+                               .init(name: "pageSize", value: allPages ? "500" : "50")]
         let page = allPages ? try await getPages(TasksResponse.self, "projects/api/v3/tasks.json", items)
                             : try await get(TasksResponse.self, "projects/api/v3/tasks.json", items)
         return page.tasks.compactMap { task in

@@ -388,12 +388,14 @@ final class Store {
     /// False when the timers couldn't be fetched, or a start, pause or resume overtook them.
     @discardableResult
     func refresh() async -> Bool {
+        let toggledBefore = toggled
+        // Asked for alongside the account (at launch), not after it, so the first timer shows sooner.
+        async let answer = poll({ try await $0.timers() })
         if !accountReady {
             guard let me = await poll({ try await $0.me() }) else { return false }
             identify(me)
         }
-        let toggledBefore = toggled
-        guard let page = await poll({ try await $0.timers() }) else { return false }
+        guard let page = await answer else { return false }
         // A failed poll's banner (e.g. offline right after wake) clears once polling works; failed writes stay.
         if let pollError, errorMessage == pollError { errorMessage = nil }
         pollError = nil

@@ -394,8 +394,31 @@ check(startedAlone() && store.runningTimer?.id == 3 && state.lock.withLock { sta
 try store.signOut()
 state.lock.withLock { state.mode = "normal"; state.running = [:]; state.durations = [:]; state.created = nil }
 
-// Targets: Teamwork's working hours from sign-in; a custom day applies at once and is remembered.
 let day = { (number: Int) in Calendar.current.dateInterval(of: .day, for: Calendar.current.date(from: DateComponents(year: 2026, month: 10, day: number))!)! }
+
+// Launch with a saved sign-in: the timers are asked for before the account has answered, and both land.
+state.lock.withLock { state.mode = "slow"; state.removed = []; state.calls = [] }
+Keychain.items["credentials"] = try JSONEncoder().encode(
+    Credentials(kind: .apiToken, site: URL(string: "https://launch.teamwork.com/")!, secret: "placeholder"))
+let launched = Store(defaults: defaults, logDirectory: directory, polls: false)
+let launching = Task { await launched.refresh() }
+while !state.lock.withLock({ state.calls.contains { $0.contains("/timers.json") } }) { try await Task.sleep(for: .milliseconds(5)) }
+check(launched.userId == nil, "launch asks for the timers alongside the account, not after it")
+let landed = await launching.value
+check(landed && launched.userId == 1 && launched.timers.count == 2 && launched.target(in: day(16)) == 21_600,
+      "launch shows the timers with the account's working hours")
+try launched.signOut()
+// Without the account the timers are dropped: nothing local (pins, receipts) is loaded to go with them.
+state.lock.withLock { state.mode = "no-account" }
+Keychain.items["credentials"] = try JSONEncoder().encode(
+    Credentials(kind: .apiToken, site: URL(string: "https://launch.teamwork.com/")!, secret: "placeholder"))
+let lost = Store(defaults: defaults, logDirectory: directory, polls: false)
+check(await !lost.refresh() && lost.timers.isEmpty && lost.errorMessage != nil, "no timers show until the account is known")
+state.lock.withLock { state.mode = "normal" }
+check(await lost.refresh() && lost.timers.count == 2 && lost.errorMessage == nil, "the next poll recovers and clears the error")
+try lost.signOut()
+
+// Targets: Teamwork's working hours from sign-in; a custom day applies at once and is remembered.
 try await store.signIn(site: "hours.teamwork.com", token: "placeholder")
 check(store.target(in: day(15)) == 27_000 && store.target(in: day(16)) == 21_600 && store.target(in: day(14)) == nil,
       "Teamwork's working hours set each day's target")
@@ -458,7 +481,9 @@ check(entries.timelogs.count == 2 && entries.included.projects.count == 2, "pagi
 check(try await client.myTasks(userId: 1, filter: .today).count == 2, "task pagination")
 check(try await client.starredProjects().count == 2, "starred project pagination")
 check(try await client.tasks(matching: "t", projectId: nil, projectName: nil).count == 1, "global task search reads one page")
+check(state.lock.withLock { state.pageSize == "50" }, "search as you type asks for a short page")
 check(try await client.tasks(matching: "", projectId: 101, projectName: "P").count == 2, "a project's task list reads every page")
+check(state.lock.withLock { state.pageSize == "500" }, "a whole task list asks for long pages")
 state.lock.withLock { state.mode = "empty-page" }
 check(try await client.timeEntries(userId: 1, from: .now, to: .now).timelogs.count == 1, "an empty page ends the list")
 state.lock.withLock { state.mode = "pagination"; state.limited = 1; state.retryAfter = "0"; state.calls = [] }

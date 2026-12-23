@@ -23,6 +23,8 @@ final class MockState: @unchecked Sendable {
     var retryAfter: String? = "0"
     /// Minutes in the one entry a time list returns (0: none).
     var loggedMinutes = 0
+    /// The last request's `pageSize`.
+    var pageSize: String?
     /// URLSession hands protocols the body as a stream.
     static func json(_ request: URLRequest) -> [String: Any]? {
         guard let stream = request.httpBodyStream else { return nil }
@@ -35,9 +37,12 @@ final class MockState: @unchecked Sendable {
     func response(_ request: URLRequest) -> (Int, String, Double) {
         lock.withLock {
             let url = request.url!, path = url.path, verb = request.httpMethod ?? "GET"
-            let page = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems?.first { $0.name == "page" }?.value ?? "1"
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems
+            let page = query?.first { $0.name == "page" }?.value ?? "1"
+            pageSize = query?.first { $0.name == "pageSize" }?.value
             calls.append("\(url.host!) \(verb) \(path)?page=\(page)")
             if limited > 0 { limited -= 1; return (429, "{}", 0) }
+            if path.hasSuffix("/me.json"), mode == "no-account" { return (503, "{}", 0) }
             if path.hasSuffix("/me.json") { return (200, "{\"person\":{\"id\":\(user),\"firstName\":\"Test\",\"lastName\":\"User\"}}", 0) }
             if path.hasSuffix("/account.json"), url.host == "a.teamwork.com" { return (200, "{\"account\":{\"URL\":\"http://tw.a.example/\"}}", 0) }
             if path.hasSuffix("/workload.json") {
