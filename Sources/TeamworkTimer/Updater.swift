@@ -1,3 +1,4 @@
+#if !KEITO // Stint's releases hold Stint alone
 import AppKit
 import CryptoKit
 import Security
@@ -215,3 +216,4 @@ final class Updater {
         init(_ message: String) { errorDescription = message }
     }
 }
+#endif

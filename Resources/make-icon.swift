@@ -1,6 +1,8 @@
 // Draws Stint's app icon without Xcode: Resources/AppIcon.icns, plus docs/brand/stint-logo-1024.png
 // (the square logo for Teamwork's Developer Portal and directory listing).
 // Run from the repo root: SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk swift Resources/make-icon.swift
+// With `keito` after it: Resources/AppIcon-Keito.icns, the same mark in Stint for Keito's teal and amber.
+// `mark <logo.svg> <out.icns>` draws that logo in place of the ring, for local builds only (see .logos/ in bundle.sh).
 //
 // The mark: a timer ring on slate, three quarters run, lilac fading up to white, with the pink live dot
 // (Brand.pink, the app's LiveDot) as its running end. No letterform: Teamwork's own symbol is a "t" with
@@ -16,8 +18,20 @@ func mix(_ a: CGColor, _ b: CGColor, _ t: CGFloat) -> CGColor {
     return CGColor(srgbRed: a[0] + (b[0] - a[0]) * t, green: a[1] + (b[1] - a[1]) * t, blue: a[2] + (b[2] - a[2]) * t, alpha: 1)
 }
 let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
-let top = rgb(0x2E2B5C), bottom = rgb(0x16152C) // slate #1D1C39, lit from above
-let lilac = rgb(0x9C82F5), white = rgb(0xFFFFFF), pink = rgb(0xFF22B1) // Brand.purple (Dark Mode), Brand.pink
+let keito = CommandLine.arguments.contains("keito")
+let top = rgb(keito ? 0x14807A : 0x2E2B5C), bottom = rgb(keito ? 0x0A3B40 : 0x16152C) // slate #1D1C39, lit from above
+let lilac = rgb(keito ? 0x5ECDBE : 0x9C82F5), white = rgb(0xFFFFFF), pink = rgb(keito ? 0xFFB020 : 0xFF22B1) // Brand.purple (Dark Mode), Brand.pink
+
+let markAt = CommandLine.arguments.firstIndex(of: "mark")
+let logo = markAt.map { NSImage(contentsOfFile: CommandLine.arguments[$0 + 1])! }
+
+/// The logo, centred in the 824-pt icon body (y down), with clear space around it.
+func drawLogo(_ logo: NSImage, _ ctx: CGContext) {
+    let height: CGFloat = 500, width = height * logo.size.width / logo.size.height
+    NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
+    logo.draw(in: NSRect(x: 412 - width / 2, y: 412 - height / 2, width: width, height: height),
+              from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+}
 
 /// The ring, in the 824-pt icon body (y down). `boost` thickens it at 16 and 32 px so it stays legible.
 func drawRing(_ ctx: CGContext, boost: CGFloat) {
@@ -63,7 +77,7 @@ func render(px: Int, fullBleed: Bool = false) -> CGImage {
     ctx.drawLinearGradient(fill, start: CGPoint(x: 0, y: body.minY), end: CGPoint(x: 0, y: body.maxY), options: [])
     ctx.saveGState()
     ctx.translateBy(x: body.minX, y: body.minY); ctx.scaleBy(x: body.width / 824, y: body.width / 824)
-    drawRing(ctx, boost: px <= 16 ? 1.45 : px <= 32 ? 1.2 : 1)
+    if let logo { drawLogo(logo, ctx) } else { drawRing(ctx, boost: px <= 16 ? 1.45 : px <= 32 ? 1.2 : 1) }
     ctx.restoreGState()
     if !fullBleed && px >= 64 { // glass rim: a thin light edge, brightest at the top
         let rim = CGGradient(colorsSpace: srgb, colors: [rgb(0xFFFFFF, 0.45), rgb(0xFFFFFF, 0.05)] as CFArray, locations: nil)!
@@ -79,6 +93,7 @@ func writePNG(_ image: CGImage, _ path: String) {
     precondition(CGImageDestinationFinalize(dest), "couldn't write \(path)")
 }
 
+let icon = markAt.map { CommandLine.arguments[$0 + 2] } ?? (keito ? "Resources/AppIcon-Keito.icns" : "Resources/AppIcon.icns")
 let iconset = FileManager.default.temporaryDirectory.appendingPathComponent("AppIcon.iconset").path
 try? FileManager.default.removeItem(atPath: iconset)
 try FileManager.default.createDirectory(atPath: iconset, withIntermediateDirectories: true)
@@ -86,9 +101,11 @@ for pt in [16, 32, 128, 256, 512] {
     writePNG(render(px: pt), "\(iconset)/icon_\(pt)x\(pt).png")
     writePNG(render(px: pt * 2), "\(iconset)/icon_\(pt)x\(pt)@2x.png")
 }
-let iconutil = try Process.run(URL(fileURLWithPath: "/usr/bin/iconutil"), arguments: ["-c", "icns", iconset, "-o", "Resources/AppIcon.icns"])
+let iconutil = try Process.run(URL(fileURLWithPath: "/usr/bin/iconutil"), arguments: ["-c", "icns", iconset, "-o", icon])
 iconutil.waitUntilExit()
 precondition(iconutil.terminationStatus == 0, "iconutil failed")
+print(icon)
+if keito || logo != nil { exit(0) } // no Developer Portal listing, so no square logo
 try FileManager.default.createDirectory(atPath: "docs/brand", withIntermediateDirectories: true)
 writePNG(render(px: 1024, fullBleed: true), "docs/brand/stint-logo-1024.png")
-print("Resources/AppIcon.icns, docs/brand/stint-logo-1024.png")
+print("docs/brand/stint-logo-1024.png")

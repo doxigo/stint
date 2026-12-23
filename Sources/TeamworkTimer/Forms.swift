@@ -8,6 +8,7 @@ import SwiftUI
 // computed properties, which read @State live, never through `let`s in `body`, or Save sends the time the form
 // opened with.
 
+#if !KEITO
 /// Confirms a log: editable duration ("1:30", "1.5h", "90m") pre-rounded per Settings, description,
 /// billable, mark task complete.
 struct LogView: View {
@@ -102,6 +103,8 @@ struct LogView: View {
     }
 }
 
+#endif
+
 /// Logs time to a task or project without a timer: duration, day, notes, billable, mark task complete.
 /// On failure the form stays open with its input and the error above the action bar.
 struct LogWorkView: View {
@@ -120,9 +123,9 @@ struct LogWorkView: View {
         let valid = seconds.map { (60...86400).contains($0) } ?? false
         VStack(spacing: 0) {
             ScreenHeader("Log Time", back: done)
-            TaskSummary(title: item.title, subtitle: item.subtitle,
-                        url: store.webURL(projectId: item.projectId, taskId: item.taskId))
-            Divider()
+            TaskSummary(title: item.summary.title, subtitle: item.summary.place,
+                        url: store.webURL(projectId: item.projectId, taskId: item.taskId, ticket: item.ticket))
+            ScreenDivider()
             FieldRow(label: "Duration", note: durationNote(seconds), noteIsError: !duration.isEmpty && !valid) {
                 DurationField(text: $duration)
             }
@@ -131,8 +134,10 @@ struct LogWorkView: View {
             RowDivider()
             NotesRow(text: $description)
             RowDivider()
-            FieldRow(label: "Billable") { Toggle("Billable", isOn: $billable).labelsHidden().toggleStyle(.switch) }
-            if item.taskId != nil {
+            if store.canSetBillable {
+                FieldRow(label: "Billable") { Toggle("Billable", isOn: $billable).labelsHidden().toggleStyle(.switch) }
+            }
+            if !Product.isKeito, item.taskId != nil {
                 RowDivider()
                 FieldRow(label: "Mark task complete") {
                     Toggle("Mark task complete", isOn: $markComplete).labelsHidden().toggleStyle(.switch)
@@ -166,7 +171,7 @@ struct LogWorkView: View {
             return isOverADay(duration) ? "A time entry holds at most 24 hours. Enter 24:00 or less."
                                         : "Enter a duration like 1:30, 1.5h or 90m."
         }
-        return seconds < 60 ? "Teamwork logs whole minutes; enter at least 1 minute." : nil
+        return seconds < 60 ? "\(Product.service) logs whole minutes; enter at least 1 minute." : nil
     }
 }
 
@@ -181,7 +186,7 @@ private struct DayRow: View {
             MonthCalendar(date: $date) { choosing = false }
                 .popIn(from: .topTrailing) // the day field is above its trailing corner
                 .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.horizontal, Space.l)
+                .padding(.horizontal, Space.edge)
                 .padding(.bottom, Space.s)
         }
     }
@@ -218,26 +223,32 @@ struct EditTimerView: View {
                 ScreenHeader("Change Task") { choosing = false }
                 WorkPicker(maxHeight: 360) { item in
                     target = item
+                    if item.ticket != nil { description = item.description } // the notes name the ticket
                     choosing = false
                 }
             } else {
                 ScreenHeader("Edit Timer", back: done)
-                TaskSummary(title: current?.title ?? store.title(of: timer), subtitle: current?.subtitle,
+                TaskSummary(title: current?.summary.title ?? store.title(of: timer), subtitle: current?.summary.place,
                             url: store.webURL(projectId: current?.projectId ?? timer.projectId,
-                                              taskId: current.map(\.taskId) ?? timer.taskId)) {
+                                              taskId: current.map(\.taskId) ?? timer.taskId, ticket: target?.ticket ?? timer.ticket)) {
                     Button("Change…") { choosing = true }
-                        .help("Move this timer to another task or project")
+                        .help(Product.isKeito ? "Move this timer to another task" : "Move this timer to another task or project")
+                        .secondaryAction()
                 }
-                Divider()
+                ScreenDivider()
                 FieldRow(label: "Tracked", note: timeNote(valid: timeValid, edited: timeEdited), noteIsError: !timeValid) {
                     DurationField(text: $duration)
                 }
                 RowDivider()
-                DayRow(date: $start)
-                RowDivider()
+                if !Product.isKeito { // a running Keito timer is today's entry already; its day can change once it stops
+                    DayRow(date: $start)
+                    RowDivider()
+                }
                 NotesRow(text: $description)
-                RowDivider()
-                FieldRow(label: "Billable") { Toggle("Billable", isOn: $billable).labelsHidden().toggleStyle(.switch) }
+                if store.canSetBillable {
+                    RowDivider()
+                    FieldRow(label: "Billable") { Toggle("Billable", isOn: $billable).labelsHidden().toggleStyle(.switch) }
+                }
                 ActionBar {
                     Button("Cancel", action: done)
                     Spacer()
@@ -246,7 +257,7 @@ struct EditTimerView: View {
                         Task {
                             if await store.edit(timer, target: target, description: description, billable: billable,
                                                 seconds: timeEdited ? seconds : nil) {
-                                store.setLogStart(movedStart, for: timer)
+                                if !Product.isKeito { store.setLogStart(movedStart, for: timer) }
                                 done()
                             }
                             saving = false
@@ -274,6 +285,7 @@ struct EditTimerView: View {
     }
 }
 
+#if !KEITO
 /// Logs every timer in one go, durations pre-rounded per Settings and still editable.
 struct LogAllView: View {
     @Environment(Store.self) private var store
@@ -289,7 +301,7 @@ struct LogAllView: View {
         var duration: String
         var billable: Bool
         var included = true
-        var id: Int { timer.id }
+        var id: RemoteID { timer.id }
         /// What this row logs (`loggedSeconds`): the typed duration, or the timer as it stands past 24 hours.
         var seconds: TimeInterval? { loggedSeconds(typed: duration, opened: exact, tracked: tracked) }
     }
@@ -437,6 +449,8 @@ private struct LogRecovery: View {
     }
 }
 
+#endif
+
 /// Edits a logged entry, laid out after Harvest's edit form: the task as a field (click to change it), notes beside
 /// a large duration, then the day, start time and billable on one line.
 struct EditEntryView: View {
@@ -459,6 +473,7 @@ struct EditEntryView: View {
                 ScreenHeader("Change Task") { choosing = false }
                 WorkPicker(maxHeight: 360) { item in
                     target = item
+                    if item.ticket != nil { description = item.description } // the notes name the ticket
                     choosing = false
                 }
             } else {
@@ -479,7 +494,8 @@ struct EditEntryView: View {
     private var form: some View {
         let task = target.map(\.taskName) ?? entry.taskId.flatMap(store.taskName)
         let project = target?.projectName ?? entry.projectId.map(store.projectName)
-        let url = store.webURL(projectId: target?.projectId ?? entry.projectId, taskId: target.map(\.taskId) ?? entry.taskId)
+        let url = store.webURL(projectId: target?.projectId ?? entry.projectId, taskId: target.map(\.taskId) ?? entry.taskId,
+                               ticket: target?.ticket ?? entry.ticket)
         let end = seconds.map { start.addingTimeInterval($0) }
         return VStack(spacing: 0) {
             ScreenHeader(title: "Edit Entry", back: done) {
@@ -491,18 +507,18 @@ struct EditEntryView: View {
                             .contentShape(.rect)
                     }
                     .buttonStyle(PressStyle())
-                    .help("Open in Teamwork")
-                    .accessibilityLabel("Open in Teamwork")
+                    .help(Product.openTitle(url))
+                    .accessibilityLabel(Product.openTitle(url))
                 }
             }
             VStack(alignment: .leading, spacing: Space.s) {
                 Button { choosing = true } label: {
                     HStack(spacing: Space.s) {
                         VStack(alignment: .leading, spacing: 2) {
-                            if task != nil, let project {
-                                Text(project).font(.callout).foregroundStyle(.secondary).lineLimit(1)
-                            }
-                            Text(task ?? project ?? "Time entry").fontWeight(.semibold).lineLimit(2)
+                            let place = task == nil ? nil : project.map { Text($0).font(.callout).foregroundStyle(.note).lineLimit(1) }
+                            if !Look.quiet { place }
+                            Text(task ?? project ?? "Time entry").fontWeight(Look.quiet ? .medium : .semibold).lineLimit(2)
+                            if Look.quiet { place }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: "chevron.up.chevron.down")
@@ -512,10 +528,10 @@ struct EditEntryView: View {
                     .multilineTextAlignment(.leading)
                 }
                 .buttonStyle(FieldButtonStyle())
-                .help("Move this entry to another task or project")
+                .help(Product.isKeito ? "Move this entry to another task" : "Move this entry to another task or project")
                 .accessibilityLabel("Task")
                 .accessibilityValue([task, project].compactMap(\.self).joined(separator: ", "))
-                .accessibilityHint("Chooses another task or project")
+                .accessibilityHint(Product.isKeito ? "Chooses another task" : "Chooses another task or project")
                 HStack(alignment: .top, spacing: Space.s) {
                     TextField("Description", text: $description, prompt: Text("Add a description"), axis: .vertical)
                         .lineLimit(2...6)
@@ -526,27 +542,27 @@ struct EditEntryView: View {
                 if (seconds ?? 0) < 60 {
                     Text(isOverADay(duration) ? "A time entry holds at most 24 hours. Enter 24:00 or less."
                                               : "Enter at least 1 minute, like 1:30, 1.5h or 90m.")
-                        .font(.callout).foregroundStyle(.red)
+                        .font(.callout).foregroundStyle(Look.red)
                 }
                 HStack(spacing: Space.xs) {
                     DayButton(date: start, open: $choosingDay)
-                    TimeField(date: $start)
-                    if let end, (seconds ?? 0) >= 60 {
+                    if entry.timed { TimeField(date: $start) }
+                    if entry.timed, let end, (seconds ?? 0) >= 60 {
                         // Where the entry ends, so a changed start or duration shows its span.
                         Text("– \(end.formatted(date: .omitted, time: .shortened))")
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.note)
                             .accessibilityLabel("Ends \(end.formatted(date: .omitted, time: .shortened))")
                     }
                     Spacer(minLength: Space.s)
-                    Toggle("Billable", isOn: $billable).toggleStyle(.switch).fixedSize()
+                    if store.canSetBillable { Toggle("Billable", isOn: $billable).toggleStyle(.switch).fixedSize() }
                 }
                 if choosingDay {
                     MonthCalendar(date: $start) { choosingDay = false }
                         .popIn(from: .topLeading) // the day field is above its leading corner
                 }
             }
-            .padding(.horizontal, Space.l)
+            .padding(.horizontal, Space.edge)
             .padding(.vertical, Space.m)
             ActionBar {
                 Button("Cancel", action: done)
@@ -612,10 +628,13 @@ struct MonthCalendar: View {
             HStack(spacing: Space.xxs) {
                 Text(month.formatted(.dateTime.month(.wide).year())).fontWeight(.semibold)
                 Spacer()
-                Button("Today") { pick(.now) }
-                    .foregroundStyle(Brand.purple)
-                    .fontWeight(.medium)
-                    .padding(.trailing, Space.xxs)
+                // The quiet look offers it only when there's somewhere to go.
+                if !Look.quiet || !calendar.isDateInToday(date) || !calendar.isDate(month, equalTo: .now, toGranularity: .month) {
+                    Button("Today") { pick(.now) }
+                        .foregroundStyle(Brand.purple)
+                        .fontWeight(.medium)
+                        .padding(.trailing, Space.xxs)
+                }
                 Button { show(-1) } label: { chevron("chevron.left") }
                     .help("Previous month")
                     .accessibilityLabel("Previous month")
@@ -643,7 +662,7 @@ struct MonthCalendar: View {
         }
         .fixedSize(horizontal: true, vertical: false) // as wide as the grid; the header's Spacer takes the rest
         .padding(Space.s)
-        .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
+        .background(.quaternary.opacity(Look.quiet ? 0 : 0.4), in: .rect(cornerRadius: 10))
         // Takes the keys while open, so the arrows move the day; the selected circle shows where.
         .focusable(interactions: .edit)
         .focused($focused)
@@ -704,10 +723,11 @@ private struct CalendarDay: View {
             Text(day.formatted(.dateTime.day()))
                 .monospacedDigit()
                 .fontWeight(selected || today ? .semibold : .regular)
-                .foregroundStyle(selected ? AnyShapeStyle(.white) : today ? AnyShapeStyle(Brand.purple)
+                .foregroundStyle(selected ? AnyShapeStyle(Look.quiet ? Color.primary : .white) : today ? AnyShapeStyle(Brand.purple)
                                  : inMonth ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                 .frame(width: 32, height: 30)
-                .background(selected ? AnyShapeStyle(Brand.purpleFill) : AnyShapeStyle(Brand.purple.opacity(hovering ? 0.1 : 0)),
+                .background(selected ? AnyShapeStyle(Look.quiet ? Look.soft.opacity(0.2) : Brand.purpleFill)
+                                     : AnyShapeStyle(Brand.purple.opacity(hovering ? Look.quiet ? 0.06 : 0.1 : 0)),
                             in: .capsule)
                 .contentShape(.capsule)
         }
@@ -781,7 +801,7 @@ struct DurationField: View {
             .frame(maxHeight: large ? .infinity : nil)
             .filledField()
             .overlay {
-                if invalid { RoundedRectangle(cornerRadius: 8).strokeBorder(.red.opacity(0.7)) }
+                if invalid { RoundedRectangle(cornerRadius: 8).strokeBorder(Look.red.opacity(0.7)) }
             }
             .help("1:30, 530, 1.5h or 90m")
     }
@@ -796,7 +816,7 @@ private struct DurationInput: NSViewRepresentable {
         let field = SelectAllField()
         field.placeholderString = "1:30"
         field.alignment = .right
-        field.font = .monospacedDigitSystemFont(ofSize: large ? 22 : NSFont.systemFontSize, weight: .semibold)
+        field.font = .monospacedDigitSystemFont(ofSize: large ? 22 : NSFont.systemFontSize, weight: Look.quiet ? .regular : .semibold)
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none

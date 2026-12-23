@@ -9,37 +9,71 @@ enum MenuBarStyle: String, CaseIterable, Identifiable {
 }
 
 /// The running pill, as in Harvest: a brand-purple pause segment beside the text on the header's slate (Icon
-/// only: the segment alone). Every style shows it while a timer runs with "Highlight while running" on;
+/// only: the segment alone); in the quiet look a capsule in its one soft colour. Every style shows it while a timer runs with "Highlight while running" on;
 /// otherwise the status item shows its plain symbol and title, which the menu bar tints.
 @MainActor enum MenuBarBadge {
     private static let segment: CGFloat = 18
-    private static var cached: (text: String, image: NSImage)?
+    private static var cached: (text: String, quiet: Bool, image: NSImage)?
+    /// Teamwork's or Keito's logo, to tell the two apps apart. Only in builds made on a Mac that has it in `.logos/`
+    /// (see bundle.sh), never in a release: neither company licenses its logo. Without it, the symbols stand in.
+    static let mark: NSImage? = Bundle.main.url(forResource: "ServiceMark", withExtension: "svg").flatMap(NSImage.init).map {
+        $0.size = NSSize(width: 14 * $0.size.width / $0.size.height, height: 14)
+        $0.isTemplate = true
+        return $0
+    }
+
+    /// `glyph` (play or pause) after the logo, for an item without the pill.
+    static func marked(_ glyph: NSImage) -> NSImage {
+        guard let mark else { return glyph }
+        let height = max(mark.size.height, glyph.size.height), gap: CGFloat = 4
+        let image = NSImage(size: NSSize(width: mark.size.width + gap + glyph.size.width, height: height), flipped: false) { _ in
+            mark.draw(in: NSRect(origin: NSPoint(x: 0, y: (height - mark.size.height) / 2), size: mark.size))
+            glyph.draw(in: NSRect(origin: NSPoint(x: mark.size.width + gap, y: (height - glyph.size.height) / 2), size: glyph.size))
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
 
     /// The pill showing `text` (empty: the segment alone, a square), or nil while paused or when `highlight`
     /// (the "Highlight while running" setting) is off.
     static func image(running: Bool, highlight: Bool, text: String) -> NSImage? {
         guard running && highlight else { return nil }
-        if let cached, cached.text == text { return cached.image }
+        let quiet = Look.quiet
+        if let cached, cached.text == text, cached.quiet == quiet { return cached.image }
+        let ink = quiet ? Look.pillInk : .white
         let label = NSAttributedString(string: text, attributes: [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold), .foregroundColor: NSColor.white,
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: quiet ? .medium : .semibold), .foregroundColor: ink,
         ])
-        let glyph = NSImage(systemSymbolName: "pause.fill", accessibilityDescription: nil)!
-            .withSymbolConfiguration(.init(pointSize: 8, weight: .black).applying(.init(paletteColors: [.white])))!
+        let glyph = NSImage(systemSymbolName: Product.stopSymbol, accessibilityDescription: nil)!
+            .withSymbolConfiguration(.init(pointSize: 8, weight: .black).applying(.init(paletteColors: [ink])))!
         let height: CGFloat = 18, padding: CGFloat = 6
+        let segment = quiet && !text.isEmpty ? segment + 1 : segment // the icon clear of the capsule's round end
         let labelSize = label.size()
         let size = NSSize(width: text.isEmpty ? segment : segment + padding + ceil(labelSize.width) + padding, height: height)
         let image = NSImage(size: size, flipped: false) { rect in
-            NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4).addClip()
-            NSColor(Brand.slate).setFill()
+            let corner = quiet ? height / 2 : 4
+            NSBezierPath(roundedRect: rect, xRadius: corner, yRadius: corner).addClip()
+            (quiet ? Look.pill : NSColor(Brand.slate)).setFill()
             rect.fill()
-            NSColor(Brand.purpleFill).setFill()
-            NSRect(x: 0, y: 0, width: segment, height: height).fill()
-            glyph.draw(in: NSRect(x: (segment - glyph.size.width) / 2, y: (height - glyph.size.height) / 2,
-                                  width: glyph.size.width, height: glyph.size.height))
-            label.draw(at: NSPoint(x: segment + padding, y: (height - labelSize.height) / 2))
+            if !quiet {
+                NSColor(Brand.purpleFill).setFill()
+                NSRect(x: 0, y: 0, width: segment, height: height).fill()
+            }
+            // The pill itself says "running", so the logo can take the glyph's place.
+            let icon = mark ?? glyph, scale = mark == nil ? 1 : 12 / icon.size.height
+            let iconSize = NSSize(width: icon.size.width * scale, height: icon.size.height * scale)
+            let box = NSRect(origin: NSPoint(x: (segment - iconSize.width) / 2, y: (height - iconSize.height) / 2), size: iconSize)
+            let context = NSGraphicsContext.current!.cgContext
+            context.beginTransparencyLayer(auxiliaryInfo: nil) // so the ink below covers the icon alone
+            icon.draw(in: box)
+            ink.setFill()
+            box.fill(using: .sourceAtop)
+            context.endTransparencyLayer()
+            label.draw(at: NSPoint(x: segment + (quiet ? 2 : padding), y: (height - labelSize.height) / 2))
             return true
         }
-        cached = (text, image)
+        cached = (text, quiet, image)
         return image
     }
 }
@@ -55,15 +89,15 @@ struct WorkPicker: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SearchField(prompt: scope.map { "Search \($0.name)…" } ?? "Search tasks and projects, or paste a link", text: $query) {
+            SearchField(prompt: scope.map { "Search \($0.name)…" } ?? (Product.isKeito ? "Search tasks, projects and clients" : "Search tasks and projects, or paste a link"), text: $query) {
                 if let first = results.first { pick(first) }
             }
-            Divider()
+            ScreenDivider()
             ScrollView { list.padding(.bottom, Space.s) }
                 .frame(maxHeight: maxHeight)
                 .fixedSize(horizontal: false, vertical: maxHeight != nil)
         }
-        .task(id: "\(scope?.id ?? 0)|\(query)") {
+        .task(id: "\(scope?.id ?? .none)|\(query)") {
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled else { return }
             // A pasted task link resolves to that task.
@@ -105,13 +139,13 @@ struct WorkPicker: View {
                     rows(recents)
                 }
                 if !store.starred.isEmpty {
-                    SectionHeader("Starred Projects")
+                    SectionHeader(Store.Section.starred.rawValue)
                     ForEach(store.starred) { project in
                         ProjectRow(project: project, open: { scope = project }, start: { pick(WorkItem(project: project)) })
                     }
                 }
                 if store.pins.isEmpty && due.isEmpty && recents.isEmpty && store.starred.isEmpty {
-                    emptyNote("Search for a task or project, or paste a Teamwork task link. Pin what you repeat to start it in one click next time.")
+                    emptyNote("\(Product.isKeito ? "Search for a task, project or client." : "Search for a task or project, or paste a Teamwork task link.") Pin what you repeat to start it in one click next time.")
                 }
             }
         }
@@ -125,8 +159,8 @@ struct WorkPicker: View {
 
     private func emptyNote(_ text: String) -> some View {
         Text(text)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, Space.l)
+            .foregroundStyle(.note)
+            .padding(.horizontal, Space.edge)
             .padding(.vertical, Space.m)
     }
 
@@ -138,7 +172,7 @@ struct WorkPicker: View {
 }
 
 /// A task or project title that opens it in Teamwork with one click. Quiet until hovered:
-/// then it underlines, shows ↗ and the link cursor.
+/// then it underlines, shows ↗ and the link cursor. Semibold, or in the quiet look as heavy as the text it's in.
 struct TitleLink: View {
     @Environment(\.openURL) private var openURL
     let title: String
@@ -146,6 +180,7 @@ struct TitleLink: View {
     var lineLimit = 2
     @State private var hovering = false
     @State private var lastOpened = Date.distantPast
+    private var weight: Font.Weight? { Look.quiet ? nil : .semibold }
 
     var body: some View {
         if let url {
@@ -156,9 +191,9 @@ struct TitleLink: View {
                 openURL(url)
             } label: {
                 // The ↗ is always laid out and only shown on hover: appended on hover, it could push the title
-                // onto another line and make the row (and the popover) jump.
-                Text("\(title) \(Text(Image(systemName: "arrow.up.right")).foregroundStyle(.primary.opacity(hovering ? 1 : 0)))")
-                    .fontWeight(.semibold)
+                // onto another line and make the row (and the popover) jump. The quiet look goes without it.
+                (Look.quiet ? Text(title) : Text("\(title) \(Text(Image(systemName: "arrow.up.right")).foregroundStyle(.primary.opacity(hovering ? 1 : 0)))"))
+                    .fontWeight(weight)
                     .lineLimit(lineLimit)
                     .multilineTextAlignment(.leading)
                     .underline(hovering)
@@ -166,16 +201,17 @@ struct TitleLink: View {
             .buttonStyle(.plain)
             .pointerStyle(.link)
             .onHover { hovering = $0 }
-            .help("Open in Teamwork")
-            .accessibilityLabel("\(title), open in Teamwork")
+            .help((Look.quiet ? "\(title)\n" : "") + Product.openTitle(url)) // a quiet row may cut its title short
+            .accessibilityLabel("\(title), \(Product.openTitle(url).replacing("Open", with: "open", maxReplacements: 1))")
             .accessibilityAddTraits(.isLink)
         } else {
-            Text(title).fontWeight(.semibold).lineLimit(lineLimit)
+            Text(title).fontWeight(weight).lineLimit(lineLimit)
         }
     }
 }
 
-/// Group label in small caps, aligned with row text; optional trailing value (e.g. a day total).
+/// Group label in small caps (the quiet look: as written), aligned with row text; optional trailing value (e.g. a
+/// day total).
 struct SectionHeader: View {
     let title: String
     var trailing: String?
@@ -186,15 +222,15 @@ struct SectionHeader: View {
 
     var body: some View {
         HStack {
-            Text(title.uppercased()).tracking(0.6)
+            if Look.quiet { Text(title) } else { Text(title.uppercased()).tracking(0.6) }
             Spacer()
             if let trailing { Text(trailing).monospacedDigit() }
         }
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, Space.l)
+        .font(Look.quiet ? .callout.weight(.medium) : .caption.weight(.semibold))
+        .foregroundStyle(.note)
+        .padding(.horizontal, Space.edge)
         .padding(.top, Space.l)
-        .padding(.bottom, Space.xs)
+        .padding(.bottom, Look.quiet ? Space.xxs : Space.xs)
         .background(.background) // opaque when pinned over scrolling rows in the window
         .accessibilityAddTraits(.isHeader)
     }
@@ -223,9 +259,11 @@ struct ProjectRow<Trailing: View>: View {
         .runningHighlight(store.timer(for: item)?.running == true)
         .accessibilityHint("Shows the project's tasks")
         .contextMenu {
+#if !KEITO // time goes on a task there, and nothing is starred
             Button("Start Timer on Project", action: start)
             Button(store.isPinned(item) ? "Unpin Project" : "Pin Project") { store.togglePin(item) }
             Button("Unstar Project") { Task { await store.setStarred(project, false) } }
+#endif
         }
     }
 }
@@ -242,7 +280,6 @@ extension ProjectRow where Trailing == EmptyView {
 /// With `log`, a Log button beside Start logs time without a timer (`startButton` rows only).
 struct WorkRow: View {
     @Environment(Store.self) private var store
-    @Environment(\.openURL) private var openURL
     let item: WorkItem
     var shortcut: Int?
     /// Off inside the pinned list itself, where every row is pinned.
@@ -260,10 +297,12 @@ struct WorkRow: View {
 
     var body: some View {
         let pinned = store.isPinned(item)
-        let url = store.webURL(projectId: item.projectId, taskId: item.taskId)
+        let url = store.webURL(projectId: item.projectId, taskId: item.taskId, ticket: item.ticket)
         let running = store.timer(for: item)?.running == true
         Group {
-            if startButton {
+            if Look.quiet {
+                quiet(pinned: pinned, running: running, url: url)
+            } else if startButton {
                 HStack(spacing: Space.s) {
                     labels(pinned: pinned, running: running, url: url)
                     startControl
@@ -293,22 +332,10 @@ struct WorkRow: View {
                 .padding(.horizontal, Space.l)
                 .padding(.vertical, Space.s)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                // The start button sits behind the row rather than around it, so the title link isn't nested in
-                // a button. Everything but the link lets clicks through to it.
-                .background {
-                    Button(action: start) { Color.clear }
-                        .buttonStyle(RowStyle())
-                        .keyboardShortcut(shortcut.map { KeyboardShortcut(KeyEquivalent(Character(String($0))), modifiers: .command) })
-                }
+                .startsOnClick(shortcut, start)
                 // On the row, not the start button behind it, so it stays on while the pointer is over the title.
                 .onHover { hovering = $0 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityHint("Starts a timer")
-                .accessibilityAction { start() }
-                .accessibilityActions {
-                    if let url { Button("Open in Teamwork") { openURL(url) } }
-                }
+                .modifier(SpokenStart(url: url, start: start))
             }
         }
         .runningHighlight(running)
@@ -316,11 +343,43 @@ struct WorkRow: View {
             Button("Start Timer", action: start)
             if let log { Button("Log Time…", action: log) }
             Button(pinned ? "Unpin" : "Pin") { store.togglePin(item) }
-            if let url { Link("Open in Teamwork", destination: url) }
+            if let url { Link(Product.openTitle(url), destination: url) }
         }
         .accessibilityLabel([item.title, detail ?? item.subtitle, due.map { Self.due($0).spoken }, pinned ? "pinned" : nil]
             .compactMap { $0 }.joined(separator: ", "))
         .accessibilityAction(named: pinned ? "Unpin" : "Pin") { store.togglePin(item) }
+    }
+
+    /// One line. A list to act on (`startButton`) has Start on the row and Log in the margin; in a picker the row starts it.
+    @ViewBuilder private func quiet(pinned: Bool, running: Bool, url: URL?) -> some View {
+        let name = item.name
+        let row = QuietRow(title: name.title, detail: detail ?? name.place.first { showsProject || $0 != item.projectName }, url: url) {
+            if running {
+                LiveDot()
+            } else if !startButton {
+                Image(systemName: "play.fill").font(.system(size: 9)).foregroundStyle(Look.softLabel).opacity(hovering ? 1 : 0).allowsHitTesting(false)
+            }
+        } value: {
+            HStack(spacing: Space.s) {
+                if running || shortcut != nil || pinned && showsPin || due != nil {
+                    HStack(spacing: Space.xs) {
+                        if running { Text("Running").foregroundStyle(.note) }
+                        marks(pinned: pinned, running: false)
+                    }
+                    .allowsHitTesting(false)
+                }
+                if startButton && !running { RowButton(label: "Start \(name.title)", help: "Start", action: start) }
+            }
+        } trail: {
+            if let log, startButton {
+                MarginButton("Log time to \(name.title)", "clock.badge.checkmark", help: "Log time without starting a timer", shown: hovering, action: log)
+            }
+        }
+        if startButton {
+            row.rowWash(hovering).onHover { hovering = $0 }.accessibilityElement(children: .contain)
+        } else {
+            row.startsOnClick(shortcut, start).onHover { hovering = $0 }.modifier(SpokenStart(url: url, start: start))
+        }
     }
 
     @ViewBuilder private func labels(pinned: Bool, running: Bool, url: URL?) -> some View {
@@ -331,11 +390,16 @@ struct WorkRow: View {
             }
         }
         Spacer(minLength: Space.s)
+        marks(pinned: pinned, running: running).allowsHitTesting(false)
+    }
+
+    /// Its ⌘ number or a pin, and when it's due.
+    private func marks(pinned: Bool, running: Bool) -> some View {
         Group {
             if let shortcut {
                 Text("⌘\(shortcut)").font(.callout).monospacedDigit().foregroundStyle(.rowSecondary(running))
             } else if pinned && showsPin {
-                Image(systemName: "pin.fill").font(.caption).foregroundStyle(.secondary)
+                Image(systemName: "pin.fill").font(.caption).foregroundStyle(.note)
             }
             if let due {
                 let label = Self.due(due)
@@ -347,7 +411,6 @@ struct WorkRow: View {
                     .help(due.formatted(date: .complete, time: .omitted))
             }
         }
-        .allowsHitTesting(false)
     }
 
     /// "Today", "Tomorrow", a weekday this week, else the date; past it, how many days late. In words too, so
@@ -387,35 +450,76 @@ struct WorkRow: View {
     }
 }
 
+private extension View {
+    /// A click on the row starts it. The start button sits behind the row rather than around it, so the title link
+    /// isn't nested in a button. Everything but the link lets clicks through to it.
+    func startsOnClick(_ shortcut: Int?, _ start: @escaping () -> Void) -> some View {
+        background {
+            Button(action: start) { Color.clear }
+                .buttonStyle(RowStyle())
+                .keyboardShortcut(shortcut.map { KeyboardShortcut(KeyEquivalent(Character(String($0))), modifiers: .command) })
+        }
+    }
+}
+
+/// Such a row to VoiceOver: one button, with its link as an action.
+private struct SpokenStart: ViewModifier {
+    @Environment(\.openURL) private var openURL
+    let url: URL?
+    let start: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Starts a timer")
+            .accessibilityAction { start() }
+            .accessibilityActions {
+                if let url { Button(Product.openTitle(url)) { openURL(url) } }
+            }
+    }
+}
+
 /// Harvest-style timer row: task (up to two lines), project and notes; time and one Start/Pause button.
 /// Edit and Log icons appear beside the time on hover; every action is also in the context menu and VoiceOver actions.
 struct TimerRow: View {
     @Environment(Store.self) private var store
     let timer: TWTimer
-    let onLog: () -> Void
+    /// Nil in Stint for Keito, where stopping a timer logs it.
+    var onLog: (() -> Void)?
     var onEdit: (() -> Void)?
     /// Names the day set in Edit Timer, where the list around the row doesn't already (Timers, a week, a month).
     var showsDay = false
-    @State private var confirmingDiscard = false
     @State private var hovering = false
 
     var body: some View {
-        if confirmingDiscard { discardConfirmation } else { row }
+        Group { if Look.quiet { quiet } else { classic } }
+            .modifier(TimerMenu(timer: timer, onLog: onLog, onEdit: onEdit))
     }
 
-    private var discardConfirmation: some View {
-        ConfirmRow(question: "Discard this timer?",
-                   detail: "\(store.title(of: timer)) · \(store.elapsed(timer).hoursMinutes) won't be logged",
-                   action: "Discard", cancel: { confirmingDiscard = false }) {
-            confirmingDiscard = false
-            Task { await store.discard(timer) }
+    /// One line, like the entries around it; `TimerPlayer` is the quiet look's big one.
+    private var quiet: some View {
+        let name = store.name(of: timer), action = timer.running ? Product.stop : "Start"
+        return QuietRow(title: name.title, detail: name.place.first,
+                        url: store.webURL(projectId: timer.projectId, taskId: timer.taskId, ticket: timer.ticket)) {
+        } value: {
+            HStack(spacing: Space.s) {
+                ElapsedText(timer: timer).foregroundStyle(timer.running ? AnyShapeStyle(Look.softLabel) : .note)
+                RowButton(label: "\(action) \(name.title)", symbol: timer.running ? Product.stopSymbol : "play.fill", help: action) {
+                    Task { await store.toggle(timer) }
+                }
+            }
+        } trail: {
+            if let onEdit { MarginButton("Edit \(name.title)", "pencil", help: "Edit task or notes", shown: hovering, action: onEdit) }
         }
+        .rowWash(hovering)
+        .onHover { hovering = $0 }
     }
 
-    private var row: some View {
+    private var classic: some View {
         let title = store.title(of: timer)
         let project = store.subtitle(of: timer)
-        let notes = timer.description.isEmpty || timer.description == title ? nil : timer.description
+        let notes = timer.description.isEmpty || timer.description == title || timer.ticket != nil ? nil : timer.description
         let day = showsDay ? store.logStarts[timer.id].map(\.dayName) : nil
         return HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xxs) {
@@ -424,7 +528,7 @@ struct TimerRow: View {
                 // rewrap; project and notes keep the full width. Hidden also means out of the click and Tab order;
                 // VoiceOver reaches both through the row's actions.
                 HStack(alignment: .firstTextBaseline, spacing: Space.m) {
-                    TitleLink(title: title, url: store.webURL(projectId: timer.projectId, taskId: timer.taskId))
+                    TitleLink(title: title, url: store.webURL(projectId: timer.projectId, taskId: timer.taskId, ticket: timer.ticket))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: Space.xxs) {
                         if let onEdit {
@@ -432,9 +536,11 @@ struct TimerRow: View {
                                 .help("Edit task or notes")
                                 .accessibilityLabel("Edit \(title)")
                         }
-                        Button(action: onLog) { Label("Log", systemImage: "clock.badge.checkmark") }
-                            .help("Stop and log time")
-                            .accessibilityLabel("Log \(title)")
+                        if let onLog {
+                            Button(action: onLog) { Label("Log", systemImage: "clock.badge.checkmark") }
+                                .help("Stop and log time")
+                                .accessibilityLabel("Log \(title)")
+                        }
                     }
                     .buttonStyle(RowIconStyle())
                     .opacity(hovering ? 1 : 0)
@@ -485,65 +591,99 @@ struct TimerRow: View {
         .animation(.easeOut(duration: 0.2), value: timer.running)
         .contentShape(.rect)
         .onHover { hovering = $0 }
-        .contextMenu {
-            Button(timer.running ? "Pause" : "Start") { Task { await store.toggle(timer) } }
-            Button("Log…", action: onLog)
-            menuItems
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "Log") { onLog() }
-        // The context menu alone isn't reliably reachable with VoiceOver.
-        .accessibilityActions {
-            if let onEdit { Button("Edit Task or Notes", action: onEdit) }
-            if let item = store.workItem(for: timer) {
-                Button(store.isPinned(item) ? "Unpin" : "Pin") { store.togglePin(item) }
-            }
-            Button("Discard Timer") { confirmingDiscard = true }
-        }
     }
 
     /// The row's one primary control. Text plus a filled/bordered style, so state isn't colour alone.
     @ViewBuilder private func startPause(_ title: String) -> some View {
         if timer.running {
-            Button { Task { await store.toggle(timer) } } label: { Label("Pause", systemImage: "pause.fill") }
+            Button { Task { await store.toggle(timer) } } label: { Label(Product.stop, systemImage: Product.stopSymbol) }
                 .buttonStyle(StartPauseStyle(filled: true))
-                .accessibilityLabel("Pause \(title)")
+                .accessibilityLabel("\(Product.stop) \(title)")
         } else {
             Button { Task { await store.toggle(timer) } } label: { Label("Start", systemImage: "clock") }
                 .buttonStyle(StartPauseStyle())
                 .accessibilityLabel("Start \(title)")
         }
     }
+}
 
-    @ViewBuilder private var menuItems: some View {
+/// What a running or paused timer offers besides its button: the context menu, the same to VoiceOver, and Discard's
+/// question in the row's place. Without a timer the row stays as it is.
+struct TimerMenu: ViewModifier {
+    @Environment(Store.self) private var store
+    let timer: TWTimer?
+    var onLog: (() -> Void)?
+    var onEdit: (() -> Void)?
+    /// The timer the question is about: the quiet look's player can move on to another one under it.
+    @State private var discarding: RemoteID?
+
+    func body(content: Content) -> some View {
+        if let timer, discarding == timer.id {
+            // A Keito entry that carried on keeps the time it held before.
+            let kept = Product.isKeito ? TimeInterval(timer.duration) : 0
+            ConfirmRow(question: "Discard this timer?",
+                       detail: "\(Look.quiet ? store.name(of: timer).title : store.title(of: timer)) · \((store.elapsed(timer) - kept).hoursMinutes) won't be logged",
+                       action: "Discard", cancel: { discarding = nil }) {
+                discarding = nil
+                Task { await store.discard(timer) }
+            }
+        } else {
+            content
+                .contextMenu {
+                    if let timer {
+                        Button(timer.running ? Product.stop : "Start") { Task { await store.toggle(timer) } }
+                        if let onLog { Button("Log…", action: onLog) }
+                        items(timer)
+                    }
+                }
+                .accessibilityElement(children: .contain)
+                // The context menu alone isn't reliably reachable with VoiceOver.
+                .accessibilityActions {
+                    if let timer {
+                        if let onLog { Button("Log", action: onLog) }
+                        if let onEdit { Button("Edit Task or Notes", action: onEdit) }
+                        if let item = store.workItem(for: timer) {
+                            Button(store.isPinned(item) ? "Unpin" : "Pin") { store.togglePin(item) }
+                        }
+                        Button("Discard Timer") { discarding = timer.id }
+                    }
+                }
+        }
+    }
+
+    @ViewBuilder private func items(_ timer: TWTimer) -> some View {
         if let onEdit { Button("Edit Task or Notes…", action: onEdit) }
         if let item = store.workItem(for: timer) {
             Button(store.isPinned(item) ? "Unpin" : "Pin") { store.togglePin(item) }
         }
-        if let url = store.webURL(projectId: timer.projectId, taskId: timer.taskId) {
-            Link("Open in Teamwork", destination: url)
+        if let url = store.webURL(projectId: timer.projectId, taskId: timer.taskId, ticket: timer.ticket) {
+            Link(Product.openTitle(url), destination: url)
         }
         Divider()
-        Button("Discard Timer…", role: .destructive) { confirmingDiscard = true }
+        Button("Discard Timer…", role: .destructive) { discarding = timer.id }
     }
 }
 
 extension View {
     /// The running timer's row, wherever it's listed: a full-width brand-purple wash with a bar down its leading
     /// edge, like Harvest's grey running row, so it's found at a glance. Paused rows stay plain. Static: it only
-    /// changes when the timer starts or pauses. Its grey text uses `rowSecondary`.
+    /// changes when the timer starts or pauses. Its grey text uses `rowSecondary`. The quiet look has a dot in the
+    /// row's margin instead.
     func runningHighlight(_ running: Bool) -> some View {
-        background(running ? Brand.purple.opacity(0.12) : .clear)
+        background(running && !Look.quiet ? Brand.purple.opacity(0.12) : .clear)
             .overlay(alignment: .leading) {
-                if running { Brand.purple.frame(width: 3).accessibilityHidden(true) }
+                if running && !Look.quiet { Brand.purple.frame(width: 3).accessibilityHidden(true) }
             }
     }
 }
 
 extension ShapeStyle where Self == AnyShapeStyle {
+    /// Grey text. In the quiet look dark enough for a row's wash as well: 5.1:1 there, where the system's grey is 3.9:1.
+    static var note: AnyShapeStyle { Look.quiet ? AnyShapeStyle(.primary.opacity(0.68)) : AnyShapeStyle(.secondary) }
+
     /// Grey text on a row, a step darker on the running wash: the system grey is 3.8:1 there (4.5:1 needed).
     static func rowSecondary(_ running: Bool) -> AnyShapeStyle {
-        running ? AnyShapeStyle(.primary.opacity(0.7)) : AnyShapeStyle(.secondary)
+        running ? AnyShapeStyle(.primary.opacity(0.7)) : .note
     }
 }
 
@@ -562,11 +702,12 @@ struct RowStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .padding(.horizontal, Space.l)
-                .padding(.vertical, dense ? Space.xxs + 2 : Space.s)
-                .frame(maxWidth: .infinity, minHeight: dense ? 0 : 44, alignment: .leading)
+                .padding(.horizontal, Space.edge)
+                .padding(.vertical, dense ? Space.xxs + 2 : Look.quiet ? 0 : Space.s)
+                .frame(maxWidth: .infinity, minHeight: dense ? 0 : Look.quiet ? Look.row : 44, alignment: .leading)
                 .contentShape(.rect)
-                .background(Brand.purple.opacity(!isEnabled ? 0 : configuration.isPressed ? 0.12 : hovering ? 0.06 : 0))
+                .background(Brand.purple.opacity(!isEnabled || Look.quiet ? 0 : configuration.isPressed ? 0.12 : hovering ? 0.06 : 0))
+                .rowWash(Look.quiet && isEnabled && (hovering || configuration.isPressed), pressed: configuration.isPressed)
                 // Lights up at once under the pointer, fades as it leaves: sweeping a list leaves a short trail.
                 .animation(hovering ? nil : .easeOut(duration: 0.15), value: hovering)
                 .onHover { hovering = $0 }
@@ -593,7 +734,8 @@ struct StartPauseStyle: ButtonStyle {
             let active = hovering || configuration.isPressed
             ZStack {
                 Label("Start", systemImage: "clock").hidden()
-                Label("Pause", systemImage: "pause.fill").hidden()
+                Label(Product.stop, systemImage: Product.stopSymbol).hidden()
+                if Product.isKeito { Label("Resume", systemImage: "clock").hidden() } // today's entries
                 configuration.label
             }
             .foregroundStyle(filled ? AnyShapeStyle(.white) : active ? AnyShapeStyle(Brand.purple) : AnyShapeStyle(.primary))

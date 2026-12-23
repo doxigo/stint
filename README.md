@@ -99,10 +99,14 @@ You need macOS 26 and either Xcode 26 or the Command Line Tools.
 
 ```bash
 ./check.sh    # models, OAuth validation, mocked session/logging/pagination, the forms, a type-check of every source file, and release packaging checks
-./bundle.sh   # builds, signs and installs "/Applications/Stint.app"
+./bundle.sh   # builds, signs and installs both apps: "/Applications/Stint.app" and "/Applications/Stint for Keito.app"
 ```
 
 `bundle.sh` signs with a self-signed identity it creates once in `.signing/` (git-ignored), so the Keychain keeps recognising the app between local builds. "Sign in with Teamwork" needs the built-in client from `TEAMWORK_CLIENT_ID` and `TEAMWORK_CLIENT_SECRET`; without them, a local install keeps the client of the Stint it replaces, so rebuilding never drops it. Release builds only take it from those variables. Every push to `main` runs checks and a release build on GitHub Actions. A `v*` tag publishes a release: signed, notarized and stapled when the secrets below exist, otherwise an unsigned release whose notes say how to open it.
+
+### Stint for Keito
+
+"Stint for Keito" is the same source built as a second app, for [Keito](https://keito.ai), and installed beside Stint. `./bundle.sh` always makes both, and installs neither unless both compile, so a fix to the code they share reaches both; `KEITO=0 ./bundle.sh` makes Stint alone and `KEITO=1 ./bundle.sh` Stint for Keito alone. It has its own bundle ID, icon and colours, so sign-in, settings, pins and the menu bar item are separate and both can run at once. Stopping a Keito timer saves its time, so there is no Log step; today's entries can be resumed instead. An entry linked to a ticket, such as one started from Keito's Jira panel, shows the ticket with a link to it, and keeps that link when it's started again. Links to Jira need your Jira site in Settings › Account. Sign in with a Company ID and a personal API key. It has a look of its own, Quiet, and Settings › General › Look switches to Stint's. It is a local build only: releases and automatic updates are Stint's.
 
 For public releases, configure these GitHub Actions secrets:
 
@@ -132,11 +136,14 @@ If a logging response is lost, check Teamwork before retrying. The log form lets
 Sources/TeamworkTimer/
   TeamworkTimerApp.swift   scenes and menu commands
   Store.swift              app state, polling, caching, logging rules
+  APIClient.swift          HTTP, sign-in headers and rate limits, shared by the two clients
   TeamworkClient.swift     Teamwork v3 API (timers, time logs, tasks, projects)
+  KeitoClient.swift        Keito API v2, in its place in Stint for Keito
   Models.swift             API models, duration parsing, working-hours and date helpers
   Auth.swift               Keychain, Launchpad OAuth, the sign-in window, stint:// and loopback redirects
   StatusItem.swift         the menu bar item and its popover window
   Popover.swift            the menu bar popover
+  Quiet.swift              the quiet look of Stint for Keito
   MainWindow.swift         the library window
   Forms.swift              Log Time, Edit Timer, Edit Entry and Log All
   MenuBarView.swift        rows and the task picker, shared by the popover and the window

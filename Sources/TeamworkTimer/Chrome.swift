@@ -4,31 +4,53 @@ import SwiftUI
 // as one design: slate header band, full-width rows with inset dividers, small-caps group labels,
 // field rows, and the bottom action bar.
 
-/// Slate header band: centred title with the brand's pink full stop, optional Back, optional trailing view.
+/// Slate header band: centred title with the brand's pink full stop, optional Back, optional trailing view. In the
+/// quiet look, the title alone, on the line of the text below it, with Back in the margin.
 struct ScreenHeader<Trailing: View>: View {
     let title: String
     var back: (() -> Void)?
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
+        if Look.quiet {
+            HStack(spacing: 0) {
+                ZStack { backButton }.foregroundStyle(Look.softLabel).frame(width: Look.margin)
+                Text(title).font(.title3.weight(.semibold)).lineLimit(1).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: Space.m)
+                trailing.padding(.trailing, -Space.xs) // its symbol, not its frame, ends on the text's line
+            }
+            .padding(.leading, Look.inset)
+            .padding(.trailing, Space.edge)
+            .padding(.top, Space.xl)
+            .padding(.bottom, Space.xs)
+        } else {
+            band
+        }
+    }
+
+    @ViewBuilder private var backButton: some View {
+        if let back {
+            Button(action: back) {
+                Image(systemName: "chevron.left")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 28, height: 28)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(PressStyle())
+            .keyboardShortcut(.cancelAction)
+            .help("Back")
+            .accessibilityLabel("Back")
+        }
+    }
+
+    private var band: some View {
         ZStack {
             Text("\(title)\(Text(".").foregroundStyle(Brand.pink))")
                 .font(.title3.weight(.semibold))
                 .lineLimit(1)
                 .padding(.horizontal, 72) // clear of Back and the trailing view
             HStack {
-                if let back {
-                    Button(action: back) {
-                        Image(systemName: "chevron.left")
-                            .font(.body.weight(.semibold))
-                            .frame(width: 28, height: 28)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(PressStyle())
-                    .keyboardShortcut(.cancelAction)
-                    .help("Back")
-                    .accessibilityLabel("Back")
-                }
+                backButton
                 Spacer()
                 trailing
             }
@@ -74,15 +96,23 @@ struct SearchField: View {
         .padding(.horizontal, Space.s)
         .padding(.vertical, Space.xs + 2)
         .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 9))
-        .padding(.horizontal, Space.l)
-        .padding(.vertical, Space.m)
+        .padding(.horizontal, Space.l) // in the quiet look too: the glass then stands on the text's line
+        .padding(.vertical, Look.quiet ? Space.xs : Space.m)
         .onAppear { focused = true }
     }
 }
 
-/// Divider between rows, inset to the text edge.
+/// Divider between rows, inset to the text edge. The quiet look hides it (space alone sets things apart there) rather
+/// than leave it out: an `if` here changes which lines SwiftUI draws in Stint's day and week lists (DESIGN.md, 3.6).
 struct RowDivider: View {
-    var body: some View { Divider().padding(.leading, Space.l) }
+    var body: some View {
+        Divider().padding(.leading, Space.l).frame(height: Look.quiet ? 0 : nil).opacity(Look.quiet ? 0 : 1)
+    }
+}
+
+/// Divider between a screen's parts, from side to side.
+struct ScreenDivider: View {
+    var body: some View { if !Look.quiet { Divider() } }
 }
 
 /// Bottom bar: the same large bordered controls as the day screen. Put the primary action last.
@@ -92,12 +122,13 @@ struct ActionBar<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             ErrorBanner()
-            Divider()
+            ScreenDivider()
             HStack(spacing: Space.s) { content }
-                .buttonStyle(.bordered)
+                .secondaryAction()
                 .controlSize(.large)
-                .padding(.horizontal, Space.l)
-                .padding(.vertical, Space.m)
+                .padding(.horizontal, Space.edge)
+                .padding(.top, Space.m)
+                .padding(.bottom, Look.quiet ? Space.xl : Space.m)
         }
     }
 }
@@ -111,8 +142,8 @@ struct ErrorBanner: View {
             if store.rateLimited {
                 Label(Store.rateLimitStatus, systemImage: "hourglass")
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, Space.l)
+                    .foregroundStyle(.note)
+                    .padding(.horizontal, Space.edge)
                     .padding(.vertical, Space.s)
             }
             error
@@ -128,10 +159,12 @@ struct ErrorBanner: View {
                     Image(systemName: "xmark").frame(width: 22, height: 22).contentShape(.rect)
                 }
                 .buttonStyle(PressStyle())
+                .padding(.vertical, Look.quiet ? -3 : 0) // level with the first line
+                .padding(.trailing, Look.quiet ? -Space.xxs : 0)
                 .accessibilityLabel("Dismiss error")
             }
-            .foregroundStyle(.red)
-            .padding(.horizontal, Space.l)
+            .foregroundStyle(Look.red)
+            .padding(.horizontal, Space.edge)
             .padding(.vertical, Space.s)
         }
     }
@@ -139,6 +172,7 @@ struct ErrorBanner: View {
 
 /// `Store.toast` as a purple pill, laid over a view so it never moves the layout. It eases a few points in
 /// from `edge` (a plain fade under Reduce Motion) and leaves after 2 s, on a click, or for a newer toast.
+/// In the quiet look it's the colour of the screen, and only in the window: the popover has `ToastNote`.
 /// ponytail: one-shot transitions only; anything repeating would redraw the popover nonstop (see LiveDot).
 struct ToastOverlay: View {
     @Environment(Store.self) private var store
@@ -152,13 +186,13 @@ struct ToastOverlay: View {
                     Label(toast.message, systemImage: toast.symbol)
                         .font(.callout.weight(.semibold))
                         .lineLimit(1)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Look.quiet ? Color.primary : .white)
                         .padding(.horizontal, Space.m)
                         .padding(.vertical, Space.xs)
                         // Fixed brand purple in both appearances (white stays at 6.9:1); the hairline
                         // separates it from dark surfaces, the shadow from light ones.
-                        .background(Brand.purpleFill, in: .capsule)
-                        .overlay { Capsule().strokeBorder(.white.opacity(0.2)) }
+                        .background(Look.quiet ? AnyShapeStyle(.background) : AnyShapeStyle(Brand.purpleFill), in: .capsule)
+                        .overlay { Capsule().strokeBorder(Look.quiet ? Color.primary.opacity(0.12) : .white.opacity(0.2)) }
                         .shadow(color: .black.opacity(0.2), radius: 8, y: 2)
                         .contentShape(.capsule)
                 }
@@ -278,28 +312,30 @@ struct ConfirmRow: View {
 
     var body: some View {
         let tint = destructive ? Color.red : Brand.purple
-        HStack(spacing: Space.m) {
-            Image(systemName: destructive ? "trash" : "clock")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(tint)
-                .frame(width: 32, height: 32)
-                .background(tint.opacity(0.12), in: .circle)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(question).fontWeight(.semibold)
-                Text(detail).foregroundStyle(.secondary).lineLimit(1)
+        HStack(spacing: Look.quiet ? Space.xs : Space.m) {
+            if !Look.quiet {
+                Image(systemName: destructive ? "trash" : "clock")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 32, height: 32)
+                    .background(tint.opacity(0.12), in: .circle)
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: Look.quiet ? 2 : Space.xxs) {
+                Text(question).fontWeight(Look.quiet ? .medium : .semibold)
+                Text(detail).foregroundStyle(.note).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button("Cancel", action: cancel)
-                .buttonStyle(.bordered)
+                .secondaryAction()
                 .keyboardShortcut(.cancelAction)
             Button(action, role: destructive ? .destructive : nil, action: confirm)
-                .buttonStyle(.borderedProminent)
-                .tint(destructive ? .red : Brand.purpleFill)
+                .filledAction(destructive: destructive)
         }
-        .padding(.horizontal, Space.l)
-        .padding(.vertical, Space.m)
-        .background(tint.opacity(0.05))
+        .padding(.horizontal, Space.edge)
+        .padding(.vertical, Look.quiet ? Space.s : Space.m)
+        .background(Look.quiet ? .clear : tint.opacity(0.05))
+        .rowWash(Look.quiet)
         .accessibilityElement(children: .contain)
     }
 }
@@ -312,15 +348,15 @@ struct TaskSummary<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(alignment: .top, spacing: Space.m) {
+        HStack(alignment: Look.quiet ? .firstTextBaseline : .top, spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                TitleLink(title: title, url: url)
-                if let subtitle { Text(subtitle).foregroundStyle(.secondary).lineLimit(1) }
+                TitleLink(title: title, url: url).fontWeight(Look.quiet ? .medium : nil)
+                if let subtitle { Text(subtitle).foregroundStyle(.note).lineLimit(1) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             trailing
         }
-        .padding(.horizontal, Space.l)
+        .padding(.horizontal, Space.edge)
         .padding(.vertical, Space.m)
     }
 }
@@ -349,10 +385,10 @@ struct FieldRow<Control: View>: View {
                 Label(note, systemImage: noteIsError ? "exclamationmark.circle" : "info.circle")
                     .labelStyle(.titleOnly)
                     .font(.callout)
-                    .foregroundStyle(noteIsError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(noteIsError ? AnyShapeStyle(Look.red) : .note)
             }
         }
-        .padding(.horizontal, Space.l)
+        .padding(.horizontal, Space.edge)
         .padding(.vertical, Space.s)
         .frame(minHeight: 44)
     }
@@ -366,7 +402,7 @@ struct NotesRow: View {
         TextField("Description", text: $text, prompt: Text("Add a description"), axis: .vertical)
             .lineLimit(2...5)
             .filledField()
-            .padding(.horizontal, Space.l)
+            .padding(.horizontal, Space.edge)
             .padding(.vertical, Space.s)
     }
 }
@@ -381,9 +417,19 @@ extension View {
     }
 
     /// The one filled action on a screen: brand purple, Return.
-    func primaryAction() -> some View {
-        buttonStyle(.borderedProminent)
-            .tint(Brand.purpleFill) // fixed purple keeps white text readable in Dark Mode
-            .keyboardShortcut(.defaultAction)
+    func primaryAction() -> some View { filledAction().keyboardShortcut(.defaultAction) }
+
+    @ViewBuilder func filledAction(destructive: Bool = false) -> some View {
+        if Look.quiet {
+            buttonStyle(QuietStyle(destructive ? .red : .soft))
+        } else {
+            buttonStyle(.borderedProminent)
+                .tint(destructive ? .red : Brand.purpleFill) // fixed purple keeps white text readable in Dark Mode
+        }
+    }
+
+    /// The other buttons beside it.
+    @ViewBuilder func secondaryAction() -> some View {
+        if Look.quiet { buttonStyle(QuietStyle()) } else { buttonStyle(.bordered) }
     }
 }

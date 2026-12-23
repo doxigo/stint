@@ -71,6 +71,7 @@ struct SignInError: LocalizedError {
     init(_ message: String) { errorDescription = message }
 }
 
+#if !KEITO // a pasted API key there: no browser sign-in
 /// Teamwork Launchpad OAuth (authorization-code flow), with Stint's built-in client or the user's own.
 enum Launchpad {
     /// Stint's own Developer Portal app, when this build carries one. bundle.sh writes it into the built app's
@@ -108,7 +109,7 @@ enum Launchpad {
 
     static func exchange(code: String, clientID: String, clientSecret: String?, redirect: URL) async throws -> Credentials {
         let request = try tokenRequest(code: code, clientID: clientID, clientSecret: clientSecret, redirect: redirect)
-        let (data, response) = try await TeamworkClient.session.data(for: request)
+        let (data, response) = try await APIClient.session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             // A code works once, for 15 minutes; Launchpad refuses an old or reused one.
@@ -374,3 +375,4 @@ private final class Once<T: Sendable>: @unchecked Sendable {
         }
     }
 }
+#endif

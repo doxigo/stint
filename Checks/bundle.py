@@ -13,7 +13,8 @@ with tempfile.TemporaryDirectory(prefix='teamwork-bundle-checks-') as tmp:
     (root / 'bundle.sh').write_text(script)
     (root / 'Resources').mkdir()
     (root / 'Resources/AppIcon.icns').write_bytes(b'fixture')
-    (root / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier': 'fixture'}))
+    (root / 'Resources/AppIcon-Keito.icns').write_bytes(b'keito')
+    (root / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier': 'fixture', 'CFBundleURLTypes': []}))
     bin_dir = root / 'bin'
     bin_dir.mkdir()
     stub = bin_dir / 'stub'
@@ -23,8 +24,10 @@ name = pathlib.Path(sys.argv[0]).name
 with open('calls', 'a') as out: out.write(name + ' ' + ' '.join(sys.argv[1:]) + '\\n')
 if name == 'xcode-select': print('/fixture/Xcode.app/Contents/Developer')
 if name == 'swift':
-    pathlib.Path('.build/release').mkdir(parents=True, exist_ok=True)
-    pathlib.Path('.build/release/TeamworkTimer').write_text('fixture')
+    if '-DKEITO' in sys.argv and os.environ.get('FAIL_KEITO'): sys.exit(1)
+    products = pathlib.Path(sys.argv[sys.argv.index('--scratch-path') + 1] if '--scratch-path' in sys.argv else '.build')
+    (products / 'release').mkdir(parents=True, exist_ok=True)
+    (products / 'release/TeamworkTimer').write_text('keito' if '-DKEITO' in sys.argv else 'fixture')
 if name == 'ditto': pathlib.Path(sys.argv[-1]).write_text('archive')
 if name == 'hdiutil': pathlib.Path(sys.argv[-1]).write_text('disk image')
 if name == 'xcrun' and 'notarytool' in sys.argv and os.environ.get('FAIL_NOTARY'): sys.exit(1)
@@ -33,7 +36,7 @@ if name == 'xcrun' and 'notarytool' in sys.argv and os.environ.get('FAIL_NOTARY'
     for name in ['xcode-select', 'swift', 'codesign', 'ditto', 'xcrun', 'security', 'hdiutil']:
         (bin_dir / name).symlink_to(stub)
     env = {key: value for key, value in os.environ.items()
-           if key not in ['SIGNING_IDENTITY', 'NOTARY_PROFILE', 'NOTARY_KEYCHAIN', 'FAIL_NOTARY', 'TEAMWORK_CLIENT_ID', 'TEAMWORK_CLIENT_SECRET', 'TEAMWORK_REDIRECT', 'UNSIGNED_RELEASE', 'INSTALL']}
+           if key not in ['SIGNING_IDENTITY', 'NOTARY_PROFILE', 'NOTARY_KEYCHAIN', 'FAIL_NOTARY', 'FAIL_KEITO', 'TEAMWORK_CLIENT_ID', 'TEAMWORK_CLIENT_SECRET', 'TEAMWORK_REDIRECT', 'UNSIGNED_RELEASE', 'INSTALL', 'KEITO']}
     env.update(PATH=str(bin_dir) + os.pathsep + env['PATH'], CI='true')
     for identity, profile in [('', ''), ('ad-hoc', 'profile'), ('Developer ID Application: Fixture (TEST)', '')]:
         run = subprocess.run(['sh', 'bundle.sh'], cwd=root, env=dict(env, SIGNING_IDENTITY=identity, NOTARY_PROFILE=profile), capture_output=True)
@@ -66,6 +69,7 @@ if name == 'xcrun' and 'notarytool' in sys.argv and os.environ.get('FAIL_NOTARY'
     assert 'notarytool' not in calls and 'stapler' not in calls, 'unsigned release never claims notarization'
     assert (root / 'build/Stint.dmg').exists(), 'unsigned release produces the disk image'
     assert (root / 'build/Stint.zip').exists(), 'and the zip Stint updates itself from'
+    assert 'KEITO' not in calls and not (root / 'build/Stint for Keito.app').exists(), 'a release is Stint alone'
     (root / 'calls').unlink()
     # A local install keeps the installed Stint's built-in client; releases and explicit env vars never take it.
     (root / '.signing').mkdir()
@@ -96,6 +100,53 @@ if name == 'xcrun' and 'notarytool' in sys.argv and os.environ.get('FAIL_NOTARY'
         install_fake('com.doxigo.TeamworkTimer')
         run = subprocess.run(['sh', 'bundle.sh'], cwd=root, env=release, capture_output=True)
         assert run.returncode == 0 and 'TeamworkClientID' not in plistlib.loads(built.read_bytes()), 'CI, release and INSTALL=0 builds never take it'
+    # The companies' logos go into local builds only, each into its own app.
+    for logo in ['teamwork', 'keito']:
+        (root / '.logos' / logo).mkdir(parents=True)
+        for file in ['AppIcon.icns', 'ServiceMark.svg']: (root / '.logos' / logo / file).write_text(logo + ' logo')
+    def resources(name): return {path.name: path.read_bytes() for path in (root / f'build/{name}.app/Contents/Resources').iterdir()}
+    for extra, name, logo in [({}, 'Stint', b'teamwork logo'), ({'KEITO': '1'}, 'Stint for Keito', b'keito logo')]:
+        run = subprocess.run(['sh', 'bundle.sh'], cwd=root, env=dict(local, INSTALL='0', **extra), capture_output=True)
+        assert run.returncode == 0 and resources(name) == {'AppIcon.icns': logo, 'ServiceMark.svg': logo}, 'a local build gets its own logo'
+    signed_release = dict(local, SIGNING_IDENTITY='Developer ID Application: Fixture (TEST)', NOTARY_PROFILE='profile')
+    for release in [dict(env, UNSIGNED_RELEASE='1'), dict(local, UNSIGNED_RELEASE='1'), signed_release]:
+        run = subprocess.run(['sh', 'bundle.sh'], cwd=root, env=release, capture_output=True)
+        assert run.returncode == 0 and resources('Stint') == {'AppIcon.icns': b'fixture'}, 'a release never gets a logo'
+    shutil.rmtree(root / '.logos')
+    # KEITO=1 builds and installs an app of its own beside Stint, and is never a release.
+    install_fake('com.doxigo.TeamworkTimer')
+    before = (installed / 'Contents/Info.plist').read_bytes()
+    legacy = root / 'Applications/Teamwork Timer.app/Contents'
+    legacy.mkdir(parents=True)
+    (legacy / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier': 'com.doxigo.TeamworkTimer'}))
+    run = subprocess.run(['sh', 'bundle.sh'], cwd=root, env=dict(local, KEITO='1', TEAMWORK_CLIENT_ID='id', TEAMWORK_CLIENT_SECRET='s'), capture_output=True)
+    assert run.returncode == 0, run.stderr.decode()
+    keito = root / 'build/Stint for Keito.app/Contents'
+    info = plistlib.loads((keito / 'Info.plist').read_bytes())
+    assert (info['CFBundleIdentifier'], info['CFBundleName'], info['CFBundleExecutable']) == ('com.doxigo.StintKeito', 'Stint for Keito', 'StintKeito')
+    assert 'CFBundleURLTypes' not in info and not any(key.startswith('Teamwork') for key in info), "none of Stint's sign-in goes in"
+    assert (keito / 'MacOS/StintKeito').read_text() == 'keito' and (keito / 'Resources/AppIcon.icns').read_bytes() == b'keito'
+    assert (root / 'Applications/Stint for Keito.app').exists(), 'it installs under its own name'
+    assert (installed / 'Contents/Info.plist').read_bytes() == before and legacy.exists(), 'and leaves Stint alone'
+    for release in [dict(env, UNSIGNED_RELEASE='1'), dict(local, UNSIGNED_RELEASE='1'), dict(env)]:
+        run = subprocess.run(['sh', 'bundle.sh'], cwd=root, env=dict(release, KEITO='1'), capture_output=True)
+        assert run.returncode != 0 and b'no releases' in run.stderr, 'KEITO=1 never makes a release'
+    # Without KEITO a local build makes and installs both, so a shared change reaches both; or neither, if one won't
+    # compile. KEITO=0 makes Stint alone.
+    second = root / 'Applications/Stint for Keito.app'
+    def installs(**extra):
+        """What a local build installs over the two: Stint, Stint for Keito, or both."""
+        install_fake('com.doxigo.TeamworkTimer')
+        second.unlink(missing_ok=True)
+        run = subprocess.run(['sh', 'bundle.sh'], cwd=root, env=dict(local, **extra), capture_output=True)
+        # The ditto stub leaves a plain file where it installs; until then Stint is the fake's folder.
+        return run.returncode, installed.is_file(), second.exists()
+    assert installs() == (0, True, True), 'a local build installs both apps'
+    assert (root / 'build/Stint.app/Contents/MacOS/TeamworkTimer').read_text() == 'fixture'
+    assert (keito / 'MacOS/StintKeito').read_text() == 'keito', 'each from its own compile'
+    assert installs(FAIL_KEITO='1') == (1, False, False), 'neither is installed unless both compile'
+    assert installs(KEITO='0') == (0, True, False), 'KEITO=0 is Stint alone'
+    assert installs(KEITO='1') == (0, False, True), 'KEITO=1 is Stint for Keito alone'
     install_fake('com.doxigo.TeamworkTimer')
     (root / 'calls').unlink()
     env.update(SIGNING_IDENTITY='Developer ID Application: Fixture (TEST)', NOTARY_PROFILE='profile')

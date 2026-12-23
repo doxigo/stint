@@ -1,7 +1,22 @@
 #!/bin/sh
-# Builds "build/Stint.app" (Stint for Teamwork) without Xcode.
+# Builds and installs both apps without Xcode: "Stint.app" (for Teamwork) and "Stint for Keito.app", the same
+# source as an app of its own beside it (see `Product` in Models.swift). Always both on this Mac, so a change to the
+# code they share never reaches only one. KEITO=0 makes Stint alone, KEITO=1 Stint for Keito alone, and a release
+# is always Stint alone.
 set -eu
 cd "$(dirname "$0")"
+both=
+[ -n "${KEITO:-}${CI:-}${SIGNING_IDENTITY:-}${UNSIGNED_RELEASE:-}" ] || both=1
+[ "${KEITO:-}" != 0 ] || KEITO=
+name=Stint bundle_id=com.doxigo.TeamworkTimer binary=TeamworkTimer
+if [ -n "${KEITO:-}" ]; then
+    name="Stint for Keito" bundle_id=com.doxigo.StintKeito binary=StintKeito
+    # Local builds only: Stint updates itself from the first zip of a release, which must stay Stint's.
+    if [ -n "${CI:-}${SIGNING_IDENTITY:-}${UNSIGNED_RELEASE:-}" ]; then
+        echo "KEITO=1 makes local builds only, no releases." >&2
+        exit 1
+    fi
+fi
 if [ -n "${SIGNING_IDENTITY:-}" ]; then
     case "$SIGNING_IDENTITY" in
         "Developer ID Application:"*) ;;
@@ -24,27 +39,51 @@ fi
 # plugins. With Xcode selected (CI), its own SDK is used.
 clt_sdk=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk
 case "$(xcode-select -p)" in */CommandLineTools) [ -d "$clt_sdk" ] && export SDKROOT="$clt_sdk" ;; esac
-swift build -c release
-app="build/Stint.app"
+# Stint for Keito's products are its own, so switching between the two doesn't rebuild everything.
+compile() {
+    if [ -n "$1" ]; then swift build -c release --scratch-path .build/keito -Xswiftc -DKEITO; else swift build -c release; fi
+}
+if [ -n "$both" ]; then
+    # Both compile before either is installed: a slip in one leaves both apps as they were.
+    compile "" & stint=$!
+    compile 1 & keito=$!
+    failed=
+    wait "$stint" || failed=1
+    wait "$keito" || failed=1
+    [ -z "$failed" ] || { echo "Nothing was installed: both apps have to compile." >&2; exit 1; }
+    KEITO=0 sh ./bundle.sh
+    KEITO=1 sh ./bundle.sh
+    exit
+fi
+compile "${KEITO:-}"
+products=.build; [ -z "${KEITO:-}" ] || products=.build/keito
+app="build/$name.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp .build/release/TeamworkTimer "$app/Contents/MacOS/"
+cp "$products/release/TeamworkTimer" "$app/Contents/MacOS/$binary"
 cp Info.plist "$app/Contents/"
+if [ -n "${KEITO:-}" ]; then
+    plutil -replace CFBundleIdentifier -string "$bundle_id" "$app/Contents/Info.plist"
+    plutil -replace CFBundleName -string "$name" "$app/Contents/Info.plist"
+    plutil -replace CFBundleDisplayName -string "$name" "$app/Contents/Info.plist"
+    plutil -replace CFBundleExecutable -string "$binary" "$app/Contents/Info.plist"
+    plutil -remove CFBundleURLTypes "$app/Contents/Info.plist" # stint:// is Stint's sign-in
+fi
 # Stint's built-in Teamwork app ("Sign in with Teamwork"), from the environment: CI passes GitHub secrets.
 # Only the built copy gets it, never the repo. Without an ID, sign-in offers an API token or your own app.
 client_id="${TEAMWORK_CLIENT_ID:-}"
 client_secret="${TEAMWORK_CLIENT_SECRET:-}"
-installed="/Applications/Stint.app"
+installed="/Applications/$name.app"
 owner=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$installed/Contents/Info.plist" 2>/dev/null || true)
 # A local install without them keeps the installed Stint's client, so a plain ./bundle.sh never drops it.
 # Releases (CI, UNSIGNED_RELEASE, SIGNING_IDENTITY) only ever take it from the environment.
-if [ -z "$client_id$client_secret" ] && [ -z "${CI:-}${SIGNING_IDENTITY:-}${UNSIGNED_RELEASE:-}" ] \
+if [ -z "${KEITO:-}$client_id$client_secret" ] && [ -z "${CI:-}${SIGNING_IDENTITY:-}${UNSIGNED_RELEASE:-}" ] \
     && [ "${INSTALL:-1}" != 0 ] && [ "$owner" = com.doxigo.TeamworkTimer ]; then
     client_id=$(plutil -extract TeamworkClientID raw "$installed/Contents/Info.plist" 2>/dev/null || true)
     client_secret=$(plutil -extract TeamworkClientSecret raw "$installed/Contents/Info.plist" 2>/dev/null || true)
     [ -z "$client_id" ] || echo "Kept the built-in Teamwork client of $installed."
 fi
-if [ -n "$client_id" ]; then
+if [ -z "${KEITO:-}" ] && [ -n "$client_id" ]; then
     plutil -insert TeamworkClientID -string "$client_id" "$app/Contents/Info.plist"
     if [ -n "$client_secret" ]; then
         plutil -insert TeamworkClientSecret -string "$client_secret" "$app/Contents/Info.plist"
@@ -53,7 +92,13 @@ if [ -n "$client_id" ]; then
 fi
 # Drawn by Resources/make-icon.swift. ponytail: a flat .icns has no Dark/tinted variants on macOS 26;
 # move it to an Icon Composer icon once Xcode is installed.
-cp Resources/AppIcon.icns "$app/Contents/Resources/"
+cp "Resources/AppIcon${KEITO:+-Keito}.icns" "$app/Contents/Resources/AppIcon.icns"
+# Teamwork's and Keito's own logos, on a Mac that has them in .logos/ (git-ignored): for telling the two apps apart
+# there. Never in a release: neither company lets others use its logo without permission.
+logos=.logos/teamwork; [ -z "${KEITO:-}" ] || logos=.logos/keito
+if [ -z "${CI:-}${SIGNING_IDENTITY:-}${UNSIGNED_RELEASE:-}" ] && [ -d "$logos" ]; then
+    cp "$logos/AppIcon.icns" "$logos/ServiceMark.svg" "$app/Contents/Resources/"
+fi
 
 # Release disk image: the app plus an Applications shortcut to drag it onto.
 make_dmg() {
@@ -119,7 +164,7 @@ codesign --force --keychain "$keychain" --sign "$identity" "$app"
 # Install the local build where it belongs (Spotlight, Launchpad, login items). INSTALL=0 skips this.
 if [ "${INSTALL:-1}" = 0 ]; then
     echo "$app"
-elif [ -e "$installed" ] && [ "$owner" != com.doxigo.TeamworkTimer ]; then
+elif [ -e "$installed" ] && [ "$owner" != "$bundle_id" ]; then
     # Never replace another app with the same name.
     echo "$installed is another app (${owner:-unknown}); left it alone. This build is at $app" >&2
     echo "$app"
@@ -128,7 +173,7 @@ else
     ditto "$app" "$installed"
     # Builds before the rename installed "Teamwork Timer.app": remove that copy if it is this app.
     legacy="/Applications/Teamwork Timer.app"
-    if [ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$legacy/Contents/Info.plist" 2>/dev/null || true)" = com.doxigo.TeamworkTimer ]; then
+    if [ -z "${KEITO:-}" ] && [ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$legacy/Contents/Info.plist" 2>/dev/null || true)" = com.doxigo.TeamworkTimer ]; then
         rm -rf "$legacy"
     fi
     echo "$installed"

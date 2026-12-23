@@ -6,7 +6,7 @@ var failed = 0
 }
 let configuration = URLSessionConfiguration.ephemeral
 configuration.protocolClasses = [MockProtocol.self]
-TeamworkClient.session = URLSession(configuration: configuration)
+APIClient.session = URLSession(configuration: configuration)
 let state = MockProtocol.state
 let suite = "TeamworkTimerChecks.\(UUID())"
 let defaults = UserDefaults(suiteName: suite)!
@@ -488,7 +488,7 @@ try store.signOut()
 check(await !stuck.value && !store.rateLimited && store.errorMessage == nil, "sign-out ends the wait quietly")
 
 state.lock.withLock { state.mode = "pagination" }
-let client = TeamworkClient(credentials: Credentials(kind: .apiToken, site: URL(string: "https://page.teamwork.com/")!, secret: "placeholder"))
+let client = APIClient(credentials: Credentials(kind: .apiToken, site: URL(string: "https://page.teamwork.com/")!, secret: "placeholder"))
 let entries = try await client.timeEntries(userId: 1, from: .now, to: .now)
 check(entries.timelogs.count == 2 && entries.included.projects.count == 2, "pagination merges rows and included records")
 check(try await client.myTasks(userId: 1, filter: .today).count == 2, "task pagination")

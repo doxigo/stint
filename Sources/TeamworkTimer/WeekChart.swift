@@ -4,6 +4,7 @@ import SwiftUI
 
 /// This Week's logged time per weekday against each day's target. A day adds its timers (not logged yet) as a
 /// lighter segment, and the day whose timer is running wears the pink dot. Click a day to jump to its entries; hover for the exact time.
+/// The quiet look keeps the bars, hours, targets and days, without grid, legend or marks on a day.
 struct WeekChart: View {
     @Environment(Store.self) private var store
     let week: DateInterval
@@ -14,11 +15,22 @@ struct WeekChart: View {
 
     /// #6438E0 in Light Mode. In Dark Mode a step between it (2.5:1 on the window, too faint for a bar)
     /// and `Brand.purple`'s text tint (too light for a large fill): 4.3:1, validated with the dataviz checks.
-    private static let bar = Color(nsColor: NSColor(name: "twChartPurple") { appearance in
+#if KEITO
+    /// The same step for Stint for Keito's teal: #0F766E, and #2D9185 in Dark Mode (4.4:1).
+    private static let classicBar = Color(nsColor: NSColor(name: "keitoChartTeal") { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(red: 45 / 255, green: 145 / 255, blue: 133 / 255, alpha: 1)
+            : NSColor(red: 15 / 255, green: 118 / 255, blue: 110 / 255, alpha: 1)
+    })
+#else
+    private static let classicBar = Color(nsColor: NSColor(name: "twChartPurple") { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(red: 138 / 255, green: 108 / 255, blue: 242 / 255, alpha: 1)
             : NSColor(red: 100 / 255, green: 56 / 255, blue: 224 / 255, alpha: 1)
     })
+#endif
+    private static var bar: Color { Look.quiet ? Look.strong : classicBar }
+    private static var timersBar: Color { Look.quiet ? Look.soft : classicBar.opacity(0.4) }
     private static let barWidth: CGFloat = 24
 
     var body: some View {
@@ -28,10 +40,10 @@ struct WeekChart: View {
             let days = days(now: .now)
             VStack(alignment: .leading, spacing: Space.s) {
                 chart(days)
-                legend(days)
+                if !Look.quiet { legend(days) }
             }
         }
-        .padding(.horizontal, Space.l)
+        .padding(.horizontal, Space.edge)
         .padding(.top, Space.m)
     }
 
@@ -84,7 +96,7 @@ struct WeekChart: View {
         /// The tooltip goes after (trailing) the first four columns, before the rest.
         let after = shown.firstIndex { $0.start == hovered }.map { $0 < 4 } ?? true
         return Chart {
-            ForEach(days.filter(\.isToday)) { day in
+            ForEach(days.filter { $0.isToday && !Look.quiet }) { day in
                 RectangleMark(x: .value("Day", day.label), width: .ratio(0.8))
                     .foregroundStyle(Self.bar.opacity(0.08))
                     .clipShape(.rect(cornerRadius: 6))
@@ -108,7 +120,7 @@ struct WeekChart: View {
                 if day.tracked > 0 {
                     BarMark(x: .value("Day", day.label), yStart: .value("Hours", day.logged / 3600),
                             yEnd: .value("Hours", day.total / 3600), width: .fixed(Self.barWidth))
-                        .foregroundStyle(Self.bar.opacity(0.4))
+                        .foregroundStyle(Self.timersBar)
                         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4))
                         .offset(yStart: day.logged > 0 ? -2 : 0) // 2-pt surface gap above the logged part
                         .accessibilityHidden(true) // the logged bar's value includes it
@@ -147,15 +159,19 @@ struct WeekChart: View {
                         if day?.running == true { LiveDot() }
                         Text(value.as(String.self) ?? "")
                             .fontWeight(day?.isToday == true ? .semibold : .regular)
-                            .foregroundStyle(day?.isToday == true ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                            .foregroundStyle(Look.quiet ? AnyShapeStyle(Color.primary.opacity(day?.isToday == true ? 1 : 0.68))
+                                             : day?.isToday == true ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                     }
                 }
             }
         }
         .chartYAxis {
             AxisMarks(position: .leading, values: Array(stride(from: 0, through: top, by: step))) { value in
-                AxisGridLine()
-                AxisValueLabel { Text("\(Int(value.as(Double.self) ?? 0))h").monospacedDigit() }
+                if !Look.quiet { AxisGridLine() }
+                AxisValueLabel {
+                    let hours = Text("\(Int(value.as(Double.self) ?? 0))h").monospacedDigit()
+                    if Look.quiet { hours.foregroundStyle(Color.primary.opacity(0.68)) } else { hours }
+                }
             }
         }
         .chartOverlay { proxy in
@@ -178,11 +194,13 @@ struct WeekChart: View {
     }
 
     /// Above a bar that reached its target.
-    private var metMark: some View {
-        Image(systemName: "checkmark")
-            .font(.caption2.weight(.bold))
-            .foregroundStyle(Self.bar)
-            .accessibilityHidden(true)
+    @ViewBuilder private var metMark: some View {
+        if !Look.quiet {
+            Image(systemName: "checkmark")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(Self.bar)
+                .accessibilityHidden(true)
+        }
     }
 
     private func day(at point: CGPoint, in days: [Day], _ proxy: ChartProxy, _ geometry: GeometryProxy) -> Day? {
@@ -219,7 +237,7 @@ struct WeekChart: View {
         HStack(spacing: Space.m) {
             key("Logged") { RoundedRectangle(cornerRadius: 2).fill(Self.bar).frame(width: 8, height: 8) }
             if days.contains(where: { $0.tracked > 0 }) {
-                key("Timers") { RoundedRectangle(cornerRadius: 2).fill(Self.bar.opacity(0.4)).frame(width: 8, height: 8) }
+                key("Timers") { RoundedRectangle(cornerRadius: 2).fill(Self.timersBar).frame(width: 8, height: 8) }
             }
             if days.contains(where: { $0.target != nil }) {
                 key("Target") { Capsule().fill(Color.primary.opacity(0.7)).frame(width: 12, height: 2) }

@@ -217,6 +217,21 @@ In the popover, pinned items use `⌘1`–`⌘9` because plain digits would land
 
 ---
 
+### 3.6 Two apps from one source
+Stint and Stint for Keito are one target, and everything is shared unless it says otherwise, so a general fix is in both without doing it twice.
+- **What differs:** the service client (`TeamworkClient.swift` or `KeitoClient.swift`), `Product` (names and words), and the `#if KEITO` blocks where the services work differently: Keito has no paused timers and no Log step. The look isn't compiled apart; `Look.quiet` decides as views draw.
+- **Checks:** `./check.sh` type-checks both apps and runs the checks of both; CI does so on every push.
+- **Builds:** `./bundle.sh` makes and installs both or, if either doesn't compile, neither. Releases and automatic updates are Stint's only, so Stint for Keito gets a fix with the next local `./bundle.sh`.
+
+**The quiet look** (`Quiet.swift`): on in Stint for Keito until Settings › General › Look says Classic, never in Stint. Simple, but not empty, in one soft teal. Turned down on the way: a colour per project (too many colours), a deep teal over the top of the popover with a week strip and hour marks (too bold, too crowded), and hardly any colour at all (too bare, though its simplicity stayed).
+- **On screen:** what's on the clock on a soft teal card: the time, the work and one round button. Under it the day's time of its target, the week as seven short bars (each its day's share; a click shows the day), and one line per entry with what, where (the ticket, else the project), how long and a play button. New Timer, Pinned, Time Summary and "…" at the bottom. No dividers or headings in the popover, only space; a list that goes on fades out at its end. This Week's chart keeps its bars, hours and targets.
+- **Colour:** one teal, light rather than deep, at a few strengths: the card, the bars, a wash under buttons, rows and the selected day, and the menu bar pill. It's filled only under the clock's round button. Words on it are `softLabel` (4.8:1 or better); all other text is black or grey.
+- **Rows:** play is always there, in the column under the card's button. Edit waits in the right margin and comes up under the pointer or with the keyboard's focus, so nothing moves. The context menu and VoiceOver's actions have it too; a double-click edits.
+- **Right after launch** the last work is known before the timers are: the time says "–" and play waits, as one may be running already.
+- **Motion:** play and stop turn into each other as the tint comes and goes. Nothing else.
+- **In code:** shared views ask `Look.quiet` where they draw; actions, menus, shortcuts and VoiceOver are written once. The popover and the window start over (`.id`) when the look changes.
+- **Lines between logged entries:** off screen, Stint's Today and This Week draw no `RowDivider` under the entries laid out first, only under those that come in later (macOS 27.3); Classic Keito, with the same code, draws them all. An `if` around the divider changes that, so the quiet look hides it rather than leave it out, and Stint stays as it was.
+
 ## 4. Build plan
 
 **Stack:** SwiftUI, with AppKit for the status item and its popover and for the duration and time fields, and Carbon for the global hotkey; SwiftPM, no third-party dependencies.
@@ -346,7 +361,7 @@ For Teamwork's integrations directory, Stint signs in with its own Developer Por
 ### Build and run
 ```sh
 ./check.sh                           # assert checks for the non-UI code (Checks/main.swift + fixtures)
-./bundle.sh                          # → /Applications/Stint.app (arm64, local signing identity)
+./bundle.sh                          # → /Applications/Stint.app and "Stint for Keito.app" (arm64, local signing identity)
 open /Applications/Stint.app
 ```
 - Both scripts pin the macOS 26 SDK: the CLT's macOS 27 SwiftUI needs Xcode's macro plugins.

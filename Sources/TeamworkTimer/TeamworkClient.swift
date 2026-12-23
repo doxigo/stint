@@ -1,67 +1,14 @@
+#if !KEITO
 import Foundation
 
-struct APIError: LocalizedError {
-    let status: Int
-    let detail: String
-
-    var errorDescription: String? {
-        switch status {
-        case 401: "Teamwork rejected the sign-in (401). Sign in again in Settings."
-        case 403: "Teamwork denied access (403).\(reason.map { " \($0)" } ?? "")"
-        case 429: "Teamwork is still rate-limiting requests (429). Try again in a minute."
-        default: "Teamwork returned \(status). \(reason ?? detail)"
-        }
-    }
-
-    /// Teamwork's own explanation from a v3 error body (`{"errors":[{"title","detail"}]}`), if there is one.
-    var reason: String? {
-        struct Body: Decodable {
-            struct Item: Decodable { let title: String?; let detail: String? }
-            let errors: [Item]?
-        }
-        guard let item = (try? JSONDecoder().decode(Body.self, from: Data(detail.utf8)))?.errors?.first else { return nil }
-        return [item.detail, item.title].compactMap { $0 }.first { !$0.isEmpty }
-    }
-}
-
-/// The only HTTP layer. v3 for timers, projects and tasks; v1 where v3 has no equivalent (me, star).
-actor TeamworkClient {
-    let credentials: Credentials
-    private let decoder = TeamworkClient.makeDecoder()
-    /// Told when requests start (true) and stop (false) waiting out a rate limit, for a status line.
-    private let onRateLimit: (@MainActor @Sendable (Bool) -> Void)?
-    /// After a 429, no request goes out before this.
-    private var resumeAt = Date.distantPast
-    private var waiting = 0
-
-    /// Retries of one request after 429s (Teamwork allows about 150 requests a minute).
-    static let rateLimitRetries = 3
-    /// Ephemeral, so nothing Teamwork returns (timers, time, task and project names) is cached on disk. Also used
-    /// for the Launchpad sign-in; a `var` only so the checks can route it through their mock transport.
-    nonisolated(unsafe) static var session = URLSession(configuration: .ephemeral)
-
-    init(credentials: Credentials, onRateLimit: (@MainActor @Sendable (Bool) -> Void)? = nil) {
-        self.credentials = credentials
-        self.onRateLimit = onRateLimit
-    }
-
-    static func makeDecoder() -> JSONDecoder {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let text = try decoder.singleValueContainer().decode(String.self)
-            if let date = try? Date(text, strategy: .iso8601) { return date }
-            if let date = try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)) { return date }
-            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unreadable date \(text)"))
-        }
-        return decoder
-    }
-
+/// Teamwork's API: v3 for timers, projects and tasks; v1 where v3 has no equivalent (me, star).
+extension APIClient {
     // MARK: Account
 
     /// The signed-in person; doubles as a credentials check. `dayLength` is their working day and `hours` their
     /// working hours per weekday (see `WorkloadResponse`), in seconds. `web` is the site's own web address, e.g. a
     /// custom domain that the API host only reaches through a Launchpad redirect.
-    func me() async throws -> (id: Int, name: String, dayLength: TimeInterval?, hours: [Int: TimeInterval]?, web: URL?) {
+    func me() async throws -> Account {
         let me = try await get(MeResponse.self, "projects/api/v3/me.json").person
         // Side by side: launch waits for both before it shows a timer.
         let today = Date.now.formatted(.iso8601.year().month().day())
@@ -74,8 +21,8 @@ actor TeamworkClient {
         let hours = try? await workload.hours
         // Optional too: without it, links open on the API host.
         let web = try? await account.account.URL
-        return (me.id, "\(me.firstName) \(me.lastName)".trimmingCharacters(in: .whitespaces),
-                me.lengthOfDay.flatMap { $0 > 0 ? $0 * 3600 : nil }, hours, web.flatMap(normalizedSite))
+        return Account(id: me.id, name: "\(me.firstName) \(me.lastName)".trimmingCharacters(in: .whitespaces),
+                       dayLength: me.lengthOfDay.flatMap { $0 > 0 ? $0 * 3600 : nil }, hours: hours, web: web.flatMap(normalizedSite))
     }
 
     // MARK: Timers
@@ -245,12 +192,6 @@ actor TeamworkClient {
         try await send("PUT", "projects/\(projectId)/\(starred ? "star" : "unstar").json")
     }
 
-    // MARK: Transport
-
-    private func get<T: Decodable>(_ type: T.Type, _ path: String, _ query: [URLQueryItem] = []) async throws -> T {
-        try decoder.decode(T.self, from: try await send("GET", path, query: query))
-    }
-
     private func getPages<T: PaginatedResponse>(_ type: T.Type, _ path: String, _ query: [URLQueryItem]) async throws -> T {
         var result = try await get(type, path, query + [.init(name: "page", value: "1")])
         var more = result.meta?.page.hasMore ?? false
@@ -266,64 +207,6 @@ actor TeamworkClient {
         }
         return result
     }
-
-    @discardableResult
-    private func send(_ method: String, _ path: String, query: [URLQueryItem] = [], body: [String: Any]? = nil) async throws -> Data {
-        try Task.checkCancellation()
-        var components = URLComponents(url: credentials.site.appending(path: path), resolvingAgainstBaseURL: false)!
-        if !query.isEmpty {
-            components.queryItems = query
-            // URLComponents leaves "+" alone, which servers read as a space ("C++" → "C  ").
-            components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
-        }
-        // Never answered from the session's memory cache: a poll must see time changed on the web.
-        var request = URLRequest(url: components.url!, cachePolicy: .reloadIgnoringLocalCacheData)
-        request.httpMethod = method
-        request.setValue(credentials.authorization, forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if let body {
-            request.httpBody = try JSONSerialization.data(withJSONObject: body)
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        }
-        var retries = 0
-        while true {
-            try await waitOutRateLimit()
-            let (data, response) = try await Self.session.data(for: request)
-            let http = response as? HTTPURLResponse
-            let status = http?.statusCode ?? 0
-            // A 429 is refused before Teamwork processes the request, so even a time entry's POST is safe to send
-            // again. Every request waits, so paging through a large list doesn't keep hitting the limit.
-            if status == 429, retries < Self.rateLimitRetries {
-                retries += 1
-                resumeAt = max(resumeAt, .now.addingTimeInterval(Self.retryDelay(http?.value(forHTTPHeaderField: "Retry-After"))))
-                continue
-            }
-            guard (200..<300).contains(status) else {
-                throw APIError(status: status, detail: String(decoding: data.prefix(300), as: UTF8.self))
-            }
-            return data
-        }
-    }
-
-    private func waitOutRateLimit() async throws {
-        guard resumeAt > .now else { return }
-        waiting += 1
-        if waiting == 1 { await onRateLimit?(true) }
-        var failure: (any Error)?
-        while failure == nil, case let delay = resumeAt.timeIntervalSinceNow, delay > 0 {
-            do { try await Task.sleep(for: .seconds(delay)) } catch { failure = error }
-        }
-        waiting -= 1
-        if waiting == 0 { await onRateLimit?(false) }
-        if let failure { throw failure }
-    }
-
-    /// Seconds to wait after a 429: `Retry-After` (capped at 5 minutes), else Teamwork's documented 60.
-    // ponytail: delay-seconds only; an HTTP-date Retry-After gets the 60 s default.
-    static func retryDelay(_ retryAfter: String?) -> TimeInterval {
-        guard let seconds = retryAfter.flatMap({ Int($0.trimmingCharacters(in: .whitespaces)) }), seconds >= 0 else { return 60 }
-        return TimeInterval(min(seconds, 300))
-    }
 }
 
 // MARK: Responses
@@ -333,7 +216,7 @@ struct ResponseMeta: Decodable, Sendable {
     let page: Page
 }
 
-private protocol PaginatedResponse: Decodable {
+fileprivate protocol PaginatedResponse: Decodable {
     var meta: ResponseMeta? { get }
     var itemCount: Int { get }
     mutating func append(_ page: Self)
@@ -455,3 +338,4 @@ struct WorkloadResponse: Decodable, Sendable {
         return hours.isEmpty ? nil : hours
     }
 }
+#endif

@@ -30,7 +30,7 @@ let b = TWTimer(id: 2, running: false, duration: 0, lastStartedAt: t0.addingTime
 check(a.lastActive > b.lastActive, "lastActive orders by last run, not id")
 
 // Decoding: synthetic timer (no live timer was available) + real fixtures.
-let decoder = TeamworkClient.makeDecoder()
+let decoder = APIClient.makeDecoder()
 let timerJSON = """
 {"timers":[{"id":7,"running":true,"billable":true,"duration":120,"description":"standup",
   "lastStartedAt":"2026-10-14T09:00:00Z","project":{"id":5,"type":"projects"},"task":{"id":9,"type":"tasks"},
@@ -256,9 +256,9 @@ check(Launchpad.builtIn == nil, "no built-in app without build-time configuratio
 
 // Rate limiting: Retry-After in seconds, capped at 5 minutes; otherwise Teamwork's 60 s.
 for (header, delay) in [("120", 120.0), (" 0 ", 0), ("100000", 300), ("-5", 60), ("Wed, 21 Oct 2026 07:28:00 GMT", 60), ("nan", 60)] {
-    check(TeamworkClient.retryDelay(header) == delay, "Retry-After \(header) waits \(delay) s")
+    check(APIClient.retryDelay(header) == delay, "Retry-After \(header) waits \(delay) s")
 }
-check(TeamworkClient.retryDelay(nil) == 60, "no Retry-After waits 60 s")
+check(APIClient.retryDelay(nil) == 60, "no Retry-After waits 60 s")
 check(APIError(status: 429, detail: "").errorDescription?.contains("rate-limiting") == true, "a lasting 429 says so")
 do { try Keychain.check(-25308); check(false, "Keychain propagates errors") } catch {}
 try Keychain.check(0)

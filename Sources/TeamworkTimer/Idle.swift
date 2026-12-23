@@ -12,7 +12,7 @@ final class IdleMonitor {
 
     private weak var store: Store?
     private var idleSince: Date?
-    private var idleTimerID: Int?
+    private var idleTimerID: RemoteID?
     private var idleSession: UUID?
     private var sleptAt: Date?
     private var sleptSession: UUID?

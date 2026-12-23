@@ -3,13 +3,16 @@ import SwiftUI
 /// Library + detail window for reviewing and editing. Daily start/stop lives in the menu bar.
 struct MainWindow: View {
     @Environment(Store.self) private var store
+    @AppStorage("quietLook") private var quiet = false
 
     var body: some View {
         @Bindable var store = store
         NavigationSplitView {
             List {
                 Section("Time") {
+#if !KEITO
                     SidebarRow(section: .timers, trailing: store.timers.isEmpty ? nil : "\(store.timers.count)")
+#endif
                     SidebarRow(section: .today)
                     SidebarRow(section: .week)
                     SidebarRow(section: .month)
@@ -17,14 +20,16 @@ struct MainWindow: View {
                 Section("Work") {
                     SidebarRow(section: .pinned, trailing: store.pins.isEmpty ? nil : "\(store.pins.count)")
                     SidebarRow(section: .starred)
+#if !KEITO
                     SidebarRow(section: .tasks)
+#endif
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { SidebarFooter() }
             .navigationSplitViewColumnWidth(min: 220, ideal: 240) // room for the footer's site name
         } detail: {
             Group {
-                let section = store.section ?? .timers
+                let section = store.section ?? .home
                 if section == .settings {
                     GeneralSettings().navigationTitle("Settings")
                 } else if section == .account {
@@ -33,19 +38,21 @@ struct MainWindow: View {
                     ContentUnavailableView {
                         Label("Not Signed In", systemImage: "person.crop.circle.badge.questionmark")
                     } description: {
-                        Text("Connect your Teamwork site to see your timers.")
+                        Text(Product.isKeito ? "Connect your Keito workspace to see your time." : "Connect your Teamwork site to see your timers.")
                     } actions: {
                         Button("Sign In…") { store.section = .account }.primaryAction()
                     }
                 } else {
                     switch section {
+#if !KEITO
                     case .timers: TimersView()
+                    case .tasks: MyTasksView()
+#endif
                     case .today: EntriesView(span: .day)
                     case .week: EntriesView(span: .weekOfYear)
                     case .month: EntriesView(span: .month)
                     case .pinned: PinnedView()
                     case .starred: StarredView()
-                    case .tasks: MyTasksView()
                     case .settings, .account: EmptyView() // handled above
                     }
                 }
@@ -57,6 +64,7 @@ struct MainWindow: View {
                 ErrorBanner().background(.bar)
             }
         }
+        .id(quiet) // every page again when the look changes (`Look.quiet`)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("New Timer", systemImage: "plus") { store.showingNewTimer = true }
@@ -65,10 +73,12 @@ struct MainWindow: View {
             }
         }
         .sheet(isPresented: $store.showingNewTimer) { NewTimerSheet() }
+#if !KEITO
         .sheet(isPresented: $store.showingLogAll) {
             LogAllView { store.showingLogAll = false }
                 .frame(width: 460) // no padding: the header band runs edge to edge, as in every sheet
         }
+#endif
         // Drop a Teamwork task link anywhere in the window to start a timer on it.
         .dropDestination(for: URL.self) { urls, _ in
             guard let link = urls.first(where: { taskID(fromLink: $0.absoluteString) != nil }) else { return false }
@@ -81,6 +91,7 @@ struct MainWindow: View {
             NSApp.activate() // after the policy change, or the app's menu bar doesn't show
         }
         .onDisappear { NSApp.setActivationPolicy(.accessory) }
+        .tint(Brand.tint)
     }
 }
 
@@ -93,7 +104,7 @@ struct SidebarRow: View {
     var trailing: String?
 
     var body: some View {
-        let selected = (store.section ?? .timers) == section
+        let selected = (store.section ?? .home) == section
         Button { store.section = section } label: {
             HStack {
                 Label {
@@ -128,8 +139,8 @@ struct SidebarFooter: View {
                         Text(store.isSignedIn ? store.accountName ?? "Account" : "Sign In")
                             .fontWeight(.medium)
                             .lineLimit(1)
-                        if store.isSignedIn, let host = store.site?.host() {
-                            Text(host).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        if store.isSignedIn, let site = store.workspace ?? store.site?.host() {
+                            Text(site).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
                     Spacer(minLength: 0)
@@ -168,14 +179,14 @@ struct Avatar: View {
     var body: some View {
         let initials = (name ?? "").split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined()
         ZStack {
-            Circle().fill(Brand.purpleFill)
+            Circle().fill(Look.quiet ? Look.soft.opacity(0.18) : Brand.purpleFill)
             if initials.isEmpty {
                 Image(systemName: "person.fill").font(.callout)
             } else {
                 Text(initials.uppercased()).font(.caption.weight(.semibold))
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Look.quiet ? Look.softLabel : .white)
         .frame(width: 28, height: 28)
         .accessibilityHidden(true)
     }
@@ -205,7 +216,7 @@ struct LoadFailed: View {
         ContentUnavailableView {
             Label("Couldn't Load", systemImage: "wifi.exclamationmark")
         } description: {
-            Text("Teamwork couldn't be reached. Check your connection and try again.")
+            Text("\(Product.service) couldn't be reached. Check your connection and try again.")
         } actions: {
             Button("Try Again", action: retry)
         }
@@ -227,10 +238,15 @@ struct Page<Content: View>: View {
 
 /// Which form a timer row opened.
 enum TimerSheet: Identifiable {
-    case log(TWTimer), edit(TWTimer)
+    case edit(TWTimer)
+#if !KEITO
+    case log(TWTimer)
+#endif
     var id: String {
         switch self {
+#if !KEITO
         case .log(let timer): "log-\(timer.id)"
+#endif
         case .edit(let timer): "edit-\(timer.id)"
         }
     }
@@ -244,7 +260,11 @@ struct TimerList: View {
 
     var body: some View {
         ForEach(timers) { timer in
+#if KEITO
+            TimerRow(timer: timer, onEdit: { sheet = .edit(timer) }, showsDay: showsDay)
+#else
             TimerRow(timer: timer, onLog: { sheet = .log(timer) }, onEdit: { sheet = .edit(timer) }, showsDay: showsDay)
+#endif
             RowDivider()
         }
     }
@@ -256,7 +276,9 @@ extension View {
         self.sheet(item: sheet) { which in
             Group {
                 switch which {
+#if !KEITO
                 case .log(let timer): LogView(timer: timer) { sheet.wrappedValue = nil }
+#endif
                 case .edit(let timer): EditTimerView(timer: timer) { sheet.wrappedValue = nil }
                 }
             }
@@ -265,6 +287,7 @@ extension View {
     }
 }
 
+#if !KEITO
 struct TimersView: View {
     @Environment(Store.self) private var store
     @State private var sheet: TimerSheet?
@@ -277,7 +300,7 @@ struct TimersView: View {
     private var shown: [TWTimer] {
         store.timers.filter { timer in
             matchesFilter(filter, fields: [timer.taskId.flatMap(store.taskName), timer.projectId.map(store.projectName),
-                                           timer.description].compactMap { $0 })
+                                           timer.description, timer.ticket?.label].compactMap { $0 })
         }
     }
 
@@ -307,6 +330,8 @@ struct TimersView: View {
             .refreshable { await store.refresh() }
     }
 }
+
+#endif
 
 /// Logged time for a day (with the popover's week strip), a week or a month, grouped by day with totals.
 struct EntriesView: View {
@@ -343,6 +368,8 @@ struct EntriesView: View {
     /// The period's timers: today's, plus those given a day in it in Edit Timer.
     private var timers: [TWTimer] { store.timers(in: interval) }
     private var isEmpty: Bool { entries.isEmpty && timers.isEmpty }
+    /// A day in the quiet look is laid out as in the popover: what's on the clock, then the day.
+    private var quietDay: Bool { Look.quiet && span == .day }
 
     private var filter: String { query.trimmingCharacters(in: .whitespaces) }
     private var filtering: Bool { !filter.isEmpty }
@@ -351,7 +378,7 @@ struct EntriesView: View {
         guard filtering else { return entries }
         return entries.filter { entry in
             matchesFilter(filter, fields: [entry.taskId.flatMap(store.taskName), entry.projectId.map(store.projectName),
-                                           entry.description].compactMap { $0 })
+                                           entry.description, entry.ticket?.label].compactMap { $0 })
         }
     }
 
@@ -373,6 +400,15 @@ struct EntriesView: View {
 
     var body: some View {
         Page {
+            if quietDay && !filtering {
+                TimerPlayer { sheet = .edit($0) }.padding(.top, Space.s)
+                DayHeading(day: interval, logged: total) {
+                    Text(anchor.formatted(.dateTime.weekday(.wide).month().day())).fontWeight(.semibold)
+                }
+                .padding(.top, Space.xl)
+                WeekStrip(week: week, selected: $anchor, totals: dayTotals)
+                if weekEntries != nil && isEmpty { EmptyDay(isToday: isCurrent) }
+            }
             if span == .weekOfYear {
                 if weekEntries != nil && !isEmpty && !filtering {
                     WeekChart(week: interval, entries: entries) { day in
@@ -386,12 +422,13 @@ struct EntriesView: View {
                         withAnimation { position.scrollTo(id: day, anchor: .top) }
                     }
                 }
-            } else if !filtering, target != nil || !isEmpty {
+            } else if !filtering, !quietDay, target != nil || !isEmpty {
                 PeriodSummary(entries: entries, target: target, interval: interval)
             }
+            let timers = quietDay ? Array(timers.dropFirst()) : timers // the player has the first
             if !timers.isEmpty && !filtering {
                 // A day's page says the day itself; a week or a month names it on the row.
-                Section { TimerList(timers: timers, sheet: $sheet, showsDay: span != .day) } header: { SectionHeader("Timers") }
+                Section { TimerList(timers: timers, sheet: $sheet, showsDay: span != .day) } header: { SectionHeader(Product.isKeito ? "Running" : "Timers") }
             }
             ForEach(days, id: \.day) { group in
                 Section {
@@ -401,17 +438,22 @@ struct EntriesView: View {
                     }
                 } header: {
                     let logged = TimeInterval(group.entries.reduce(0) { $0 + $1.minutes } * 60)
-                    let goal = store.target(in: calendar.dateInterval(of: .day, for: group.day)!)
-                    // Filtered, the day's target says nothing about the matches: only their time.
-                    SectionHeader(group.day.formatted(.dateTime.weekday(.wide).month().day()),
-                                  trailing: filtering ? logged.hoursMinutes
-                                      : goal.map { "\(logged.hoursMinutes) / \($0.hoursMinutes)" } ?? logged.hoursMinutes)
+                    let span = calendar.dateInterval(of: .day, for: group.day)!, goal = store.target(in: span)
+                    let title = group.day.formatted(.dateTime.weekday(.wide).month().day())
+                    if Look.quiet && !filtering {
+                        if !quietDay { DayTotal(title: title, day: span, logged: logged, target: goal) }
+                    } else {
+                        // Filtered, the day's target says nothing about the matches: only their time.
+                        SectionHeader(title,
+                                      trailing: filtering ? logged.hoursMinutes
+                                          : goal.map { "\(logged.hoursMinutes) / \($0.hoursMinutes)" } ?? logged.hoursMinutes)
+                    }
                 }
             }
         }
         .scrollPosition($position) // the week chart and the month's weeks scroll to a clicked day
         .safeAreaInset(edge: .top, spacing: 0) {
-            if span == .day {
+            if span == .day && !Look.quiet { // the toolbar steps through the days there
                 VStack(spacing: 0) {
                     WeekStrip(week: week, selected: $anchor, totals: dayTotals)
                     Divider()
@@ -433,7 +475,7 @@ struct EntriesView: View {
                 }
             } else if filtering && shown.isEmpty {
                 ContentUnavailableView.search(text: filter)
-            } else if isEmpty {
+            } else if isEmpty && !quietDay {
                 ContentUnavailableView("Nothing Logged", systemImage: "clock", description: Text("Time you log shows up here."))
             }
         }
@@ -450,7 +492,7 @@ struct EntriesView: View {
                 let matched = TimeInterval(shown.reduce(0) { $0 + $1.minutes } * 60)
                 Color.clear.navigationSubtitle(
                     "\(shown.count) of \(entries.count) \(entries.count == 1 ? "entry" : "entries") · \(matched.hoursMinutes)")
-            } else {
+            } else if !Look.quiet { // the page says it there
                 EntriesSubtitle(logged: total, target: target, day: span == .day ? interval : nil)
             }
         }
@@ -470,7 +512,7 @@ struct EntriesView: View {
         }
         // Revalidates the (cached) weeks on week or month change, after anything is logged (here or from the
         // popover), and once the user ID arrives.
-        .task(id: "\(weeks[0].start.timeIntervalSince1970)|\(store.logRevision)|\(store.userId ?? 0)") { await load() }
+        .task(id: "\(weeks[0].start.timeIntervalSince1970)|\(store.logRevision)|\(store.userId ?? .none)") { await load() }
         .refreshable { await load() }
         // Back from the browser: entries edited on the web show up. And after midnight, "Today" is today again.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -549,6 +591,21 @@ private struct EntriesSubtitle: View {
     }
 }
 
+/// A day's heading in the quiet look's week and month, with the same total as on the day itself: a running timer's time
+/// too. A leaf, like `EntriesSubtitle`.
+private struct DayTotal: View {
+    @Environment(Store.self) private var store
+    let title: String
+    let day: DateInterval
+    let logged: TimeInterval
+    let target: TimeInterval?
+
+    var body: some View {
+        let total = (logged + store.tracked(in: day)).hoursMinutes
+        SectionHeader(title, trailing: target.map { "\(total) of \($0.hoursMinutes)" } ?? total)
+    }
+}
+
 /// Today's and This Week's bottom line: the time against the target as a bar (billable, non-billable, then the
 /// timers) over the same `TotalRow` as This Month. A day or week without a target gets the row alone. A leaf,
 /// like `EntriesSubtitle`.
@@ -566,10 +623,11 @@ private struct PeriodSummary: View {
         // The period is over, so a shortfall reads "under", not "left" (as in Time Summary).
         let past = interval.end <= .now
         VStack(spacing: Space.xs) {
-            if let target { TargetBar(logged: logged, nonBillable: logged - billable, timers: timers, target: target) }
-            TotalRow(logged: logged, billable: billable, timers: timers, target: target)
+            // The quiet look has this row under the week's chart alone, which shows as much as the bar would.
+            if let target, !Look.quiet { TargetBar(logged: logged, nonBillable: logged - billable, timers: timers, target: target) }
+            TotalRow(logged: logged, billable: billable, timers: timers, target: target, isKey: !Look.quiet)
         }
-        .padding(.horizontal, Space.l)
+        .padding(.horizontal, Space.edge)
         .padding(.top, Space.m)
         .help(target.map { total >= $0 ? "Target met" : "\(($0 - total).hoursMinutes) \(past ? "under" : "left of") \($0.hoursMinutes)" } ?? "")
     }
@@ -583,13 +641,15 @@ private struct TotalRow: View {
     let billable: TimeInterval
     let timers: TimeInterval
     var target: TimeInterval?
+    /// Dots in the bars' colours; off without bars to explain.
+    var isKey = true
     var labels: [String] = []
     var figures: [String] = []
 
     var body: some View {
-        let total = logged + timers
+        let total = logged + timers, weight: Font.Weight = Look.quiet ? .medium : .semibold
         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-            Text("Total").fontWeight(.semibold).sized(to: labels, alignment: .leading)
+            Text("Total").fontWeight(weight).sized(to: labels, alignment: .leading)
             // One line while it fits, else a key per line, so a narrow window doesn't clip it.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Space.m) { keys }
@@ -597,7 +657,7 @@ private struct TotalRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             metMark.opacity(target.map { total >= $0 } ?? false ? 1 : 0)
-            targetFigure(total, of: target).fontWeight(.semibold).sized(to: figures, alignment: .trailing)
+            targetFigure(total, of: target).fontWeight(weight).sized(to: figures, alignment: .trailing)
         }
         .font(.callout)
         .monospacedDigit()
@@ -605,10 +665,10 @@ private struct TotalRow: View {
     }
 
     @ViewBuilder private var keys: some View {
-        progressKey("Billable", billable, Brand.purpleFill,
+        progressKey("Billable", billable, isKey ? TargetBar.billableTint : nil,
                     detail: logged > 0 ? (billable / logged).formatted(.percent.precision(.fractionLength(0))) : nil)
-        progressKey("Non-billable", logged - billable, TargetBar.nonBillableTint)
-        if timers > 0 { progressKey("Timers", timers, TargetBar.timersTint) }
+        progressKey("Non-billable", logged - billable, isKey ? TargetBar.nonBillableTint : nil)
+        if timers > 0 { progressKey("Timers", timers, isKey ? TargetBar.timersTint : nil) }
     }
 }
 
@@ -620,10 +680,13 @@ private var metMark: some View {
         .accessibilityHidden(true)
 }
 
+/// Between a time and its target.
+private var per: String { Look.quiet ? "of" : "/" }
+
 /// "34:10 / 40:00", or the time alone without a target. Met: all in purple. Otherwise the time stands out from
 /// its target.
 private func targetFigure(_ total: TimeInterval, of target: TimeInterval?) -> Text {
-    guard let target else { return Text(total.hoursMinutes) }
+    guard let target, !Look.quiet else { return quietFigure(total, of: target) }
     if total >= target { return Text("\(total.hoursMinutes) / \(target.hoursMinutes)").foregroundStyle(Brand.purple) }
     return Text("\(Text(total.hoursMinutes).foregroundStyle(.primary)) / \(target.hoursMinutes)").foregroundStyle(.secondary)
 }
@@ -635,9 +698,10 @@ private struct TargetBar: View {
     var nonBillable: TimeInterval = 0
     let timers: TimeInterval
     let target: TimeInterval
-    static let timersTint = Brand.purple.opacity(0.4)
+    static var billableTint: Color { Look.quiet ? Look.strong : Brand.purpleFill }
+    static var timersTint: Color { Look.quiet ? Look.soft : Brand.purple.opacity(0.4) }
     /// Opaque, so it doesn't take on the timers' tint it's drawn over.
-    static let nonBillableTint = Color(nsColor: .systemGray)
+    static var nonBillableTint: Color { Look.quiet ? Look.done : Color(nsColor: .systemGray) }
 
     var body: some View {
         GeometryReader { proxy in
@@ -649,20 +713,20 @@ private struct TargetBar: View {
                 if nonBillable > 0 {
                     Capsule().fill(Self.nonBillableTint).frame(width: width * min(logged / target, 1))
                 }
-                Capsule().fill(Brand.purpleFill).frame(width: width * min((logged - nonBillable) / target, 1))
+                Capsule().fill(Self.billableTint).frame(width: width * min((logged - nonBillable) / target, 1))
             }
         }
-        .frame(height: 8)
+        .frame(height: Look.quiet ? 4 : 8)
     }
 }
 
 /// A dot in the segment's colour, its name and its time, then an optional `detail` (a share).
-private func progressKey(_ label: String, _ value: TimeInterval, _ color: Color, detail: String? = nil) -> some View {
+private func progressKey(_ label: String, _ value: TimeInterval, _ color: Color?, detail: String? = nil) -> some View {
     HStack(spacing: Space.xxs) {
-        Circle().fill(color).frame(width: 8, height: 8)
-        Text(label).foregroundStyle(.secondary)
+        if let color { Circle().fill(color).frame(width: 8, height: 8) }
+        Text(label).foregroundStyle(.note)
         Text(value.hoursMinutes).fontWeight(.medium)
-        if let detail { Text(detail).foregroundStyle(.secondary) }
+        if let detail { Text(detail).foregroundStyle(.note) }
     }
 }
 
@@ -695,7 +759,7 @@ private struct MonthWeeks: View {
         /// "34:10 / 40:00"; blank for a week still to come.
         var figure: String {
             if isFuture { return "" }
-            return target.map { "\(total.hoursMinutes) / \($0.hoursMinutes)" } ?? total.hoursMinutes
+            return target.map { "\(total.hoursMinutes) \(per) \($0.hoursMinutes)" } ?? total.hoursMinutes
         }
     }
 
@@ -710,7 +774,7 @@ private struct MonthWeeks: View {
             ForEach(weeks) { week in row(week, labels: labels, figures: figures) }
             RowDivider().padding(.vertical, Space.xxs)
             TotalRow(logged: logged, billable: billable, timers: timers, labels: labels, figures: figures)
-                .padding(.horizontal, Space.l)
+                .padding(.horizontal, Space.edge)
                 .padding(.vertical, Space.xxs + 2)
         }
         .padding(.top, Space.s)
@@ -814,7 +878,7 @@ struct PinnedView: View {
         .overlay {
             if store.pins.isEmpty {
                 ContentUnavailableView("No Pins", systemImage: "pin",
-                                       description: Text("Right-click a task, project or timer and choose Pin to start it in one click."))
+                                       description: Text("Right-click a \(Product.isKeito ? "task" : "task, project") or timer and choose Pin to start it in one click."))
             } else if shown.isEmpty {
                 ContentUnavailableView.search(text: filter)
             }
@@ -856,7 +920,7 @@ struct StarredView: View {
                                 .frame(width: 96)
                                 .help("Billable \(time.billable.hoursMinutes) · Non-billable \((time.logged - time.billable).hoursMinutes)")
                             Text(time.logged.hoursMinutes)
-                                .fontWeight(.semibold)
+                                .fontWeight(Look.quiet ? .regular : .semibold)
                                 .monospacedDigit()
                                 .frame(minWidth: 44, alignment: .trailing)
                                 .accessibilityLabel("\(time.logged.spoken) this week")
@@ -867,29 +931,30 @@ struct StarredView: View {
             }
             .overlay {
                 if store.starred.isEmpty {
-                    ContentUnavailableView("No Starred Projects", systemImage: "star",
-                                           description: Text("Star projects in Teamwork and they appear here and first in every picker."))
+                    ContentUnavailableView("No \(Store.Section.starred.rawValue)", systemImage: Store.Section.starred.symbol,
+                                           description: Text(Product.isKeito ? "Projects you're assigned to in Keito appear here."
+                                               : "Star projects in Teamwork and they appear here and first in every picker."))
                 } else if shown.isEmpty {
                     ContentUnavailableView.search(text: filter)
                 }
             }
-            .navigationTitle("Starred Projects")
+            .navigationTitle(Store.Section.starred.rawValue)
             .navigationSubtitle(store.starred.isEmpty ? "" : filter.isEmpty ? weekSubtitle(week)
                 : "\(shown.count) of \(store.starred.count) project\(store.starred.count == 1 ? "" : "s")")
             .entryFilter($query, focused: $filterFocused, prompt: "Filter projects")
             .navigationDestination(for: Project.self) { ProjectTasks(project: $0) }
         }
-        .task(id: "\(store.logRevision)|\(store.userId ?? 0)") {
+        .task(id: "\(store.logRevision)|\(store.userId ?? .none)") {
             await store.loadStarred()
             await store.loadWeek(containing: .now)
         }
     }
 
     /// This week's logged time per starred project, from the week cache Today and the popover share.
-    private func weekTotals() -> [Int: (logged: TimeInterval, billable: TimeInterval)] {
+    private func weekTotals() -> [RemoteID: (logged: TimeInterval, billable: TimeInterval)] {
         guard let week = Calendar.current.dateInterval(of: .weekOfYear, for: .now) else { return [:] }
         let starred = Set(store.starred.map(\.id))
-        var totals: [Int: (logged: TimeInterval, billable: TimeInterval)] = [:]
+        var totals: [RemoteID: (logged: TimeInterval, billable: TimeInterval)] = [:]
         for entry in store.weeks[week.start] ?? [] {
             guard let id = entry.projectId, starred.contains(id), entry.minutes > 0 else { continue }
             let seconds = TimeInterval(entry.minutes * 60)
@@ -899,7 +964,7 @@ struct StarredView: View {
         return totals
     }
 
-    private func weekSubtitle(_ week: [Int: (logged: TimeInterval, billable: TimeInterval)]) -> String {
+    private func weekSubtitle(_ week: [RemoteID: (logged: TimeInterval, billable: TimeInterval)]) -> String {
         let total = week.values.reduce(0) { $0 + $1.logged }
         return total > 0 ? "\(total.hoursMinutes) on these projects this week" : "Nothing logged on these projects this week"
     }
@@ -947,15 +1012,16 @@ struct ProjectTasks: View {
     }
 }
 
+#if !KEITO
 /// Tasks assigned to you, under a header per project (the rows then name their task list), each with its due date.
 struct MyTasksView: View {
     @Environment(Store.self) private var store
-    @AppStorage("myTasksFilter") private var filter = TeamworkClient.TaskFilter.today
+    @AppStorage("myTasksFilter") private var filter = APIClient.TaskFilter.today
     @State private var items: [AssignedTask] = []
     /// True from the start: false showed "No Tasks" for a frame before the first load began.
     @State private var loading = true
     /// The filter `items` were fetched for, so one filter's tasks never sit under another's tab.
-    @State private var shownFilter: TeamworkClient.TaskFilter?
+    @State private var shownFilter: APIClient.TaskFilter?
     /// The last load failed with nothing to show: the page offers a retry rather than "No Tasks".
     @State private var failed = false
     /// Typed in the toolbar's filter field (`filter` is the Today / Overdue / … picker).
@@ -969,7 +1035,7 @@ struct MyTasksView: View {
     }
 
     private struct ProjectGroup: Identifiable {
-        let id: Int
+        let id: RemoteID
         let name: String
         var tasks: [AssignedTask]
     }
@@ -1008,14 +1074,14 @@ struct MyTasksView: View {
         .toolbar {
             ToolbarItem {
                 Picker("Show", selection: $filter) {
-                    ForEach(TeamworkClient.TaskFilter.allCases) { Text($0.rawValue.capitalized).tag($0) }
+                    ForEach(APIClient.TaskFilter.allCases) { Text($0.rawValue.capitalized).tag($0) }
                 }
                 .pickerStyle(.segmented)
             }
         }
         // Also once the user ID arrives (right after launch or sign-in it can still be loading), and after a log
         // or ⌘R: a task marked complete while logging leaves the list.
-        .task(id: "\(filter)|\(store.userId ?? 0)|\(store.logRevision)") { await load() }
+        .task(id: "\(filter)|\(store.userId ?? .none)|\(store.logRevision)") { await load() }
     }
 
     private func load() async {
@@ -1056,3 +1122,4 @@ struct MyTasksView: View {
         return groups
     }
 }
+#endif

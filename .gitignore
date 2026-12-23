@@ -2,5 +2,7 @@
 build/
 # Local self-signed code-signing identity (private key) made by bundle.sh
 .signing/
+# Teamwork's and Keito's logos, for local builds only (see bundle.sh): not ours to publish
+.logos/
 # Design-review renders from the impeccable skill (regenerated on demand)
 .impeccable/review/

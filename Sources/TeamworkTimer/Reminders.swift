@@ -17,7 +17,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     weak var store: Store?
     private var lastTracked = Date.now
     private var snoozedUntil = Date.distantPast
-    private var alerted: Set<Int> = []
+    private var alerted: Set<RemoteID> = []
     private var nudgedDay: Date?
 
     override init() {
@@ -108,8 +108,11 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
             switch action {
             case "resume": Task { await self.store?.resumeLast() }
             case "snooze": snoozedUntil = .now.addingTimeInterval(3600)
+#if !KEITO
             case "logAll": store?.showLogAll()
-            default: if category == "endOfDay" { store?.showLogAll() } else { NSApp.activate() }
+            case _ where category == "endOfDay": store?.showLogAll()
+#endif
+            default: NSApp.activate()
             }
         }
     }

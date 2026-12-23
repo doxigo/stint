@@ -87,11 +87,11 @@ import SwiftUI
         let defaults = UserDefaults.standard
         let style = defaults.string(forKey: "menuBarStyle").flatMap(MenuBarStyle.init) ?? .time
         guard let timer = store.activeTimer else {
-            return show(Self.symbol("timer"), title: "", label: "Stint", in: button)
+            return show(MenuBarBadge.mark ?? Self.symbol(Product.idleSymbol), title: "", label: Product.name, in: button)
         }
         let state = timer.running ? "Running" : "Paused"
         // Shape, not just colour, tells running from paused: pause while running, as in Harvest.
-        let glyph = Self.symbol(timer.running ? "pause.fill" : "play.fill")
+        let glyph = MenuBarBadge.marked(Self.symbol(timer.running ? Product.stopSymbol : "play.fill"))
         let highlight = defaults.bool(forKey: "menuBarHighlight") // on by default: `registerSettingDefaults`
         guard style != .icon else {
             let square = MenuBarBadge.image(running: timer.running, highlight: highlight, text: "")
@@ -213,8 +213,9 @@ import SwiftUI
     }
 }
 
-/// Rebuilds the popover's content per account.
+/// Rebuilds the popover's content per account, and when the look changes (`Look.quiet`).
 private struct PopoverRoot: View {
     @Environment(Store.self) private var store
-    var body: some View { MenuBarView().id(store.sessionID) }
+    @AppStorage("quietLook") private var quiet = false
+    var body: some View { MenuBarView().id("\(store.sessionID)\(quiet)") }
 }

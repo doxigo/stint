@@ -8,6 +8,7 @@ struct GeneralSettings: View {
     @AppStorage("menuBarStyle") private var menuBarStyle = MenuBarStyle.time
     @AppStorage("menuBarSeconds") private var menuBarSeconds = false
     @AppStorage("menuBarHighlight") private var menuBarHighlight = true
+    @AppStorage("quietLook") private var quietLook = false
     @AppStorage("rounding") private var rounding = Rounding.off
     @AppStorage("roundingStep") private var roundingStep = 15
     @AppStorage("idleEnabled") private var idleEnabled = true
@@ -15,8 +16,10 @@ struct GeneralSettings: View {
     @AppStorage("remindersEnabled") private var remindersEnabled = false
     @AppStorage("longTimerAlert") private var longTimerAlert = true
     @AppStorage("endOfDayNudge") private var endOfDayNudge = true
+#if !KEITO
     @AppStorage("autoUpdate") private var autoUpdate = true
     private let updater = Updater.shared
+#endif
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -33,10 +36,20 @@ struct GeneralSettings: View {
                         }
                     }
                 if SMAppService.mainApp.status == .requiresApproval {
-                    Text("Allow Stint in System Settings › General › Login Items.").foregroundStyle(.secondary)
+                    Text("Allow \(Product.name) in System Settings › General › Login Items.").foregroundStyle(.secondary)
                 }
                 if let loginError {
-                    Label(loginError, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                    Label(loginError, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Look.red)
+                }
+            }
+            if Product.isKeito {
+                Section {
+                    Picker("Look", selection: $quietLook) {
+                        Text("Quiet").tag(true)
+                        Text("Classic").tag(false)
+                    }
+                } footer: {
+                    Text("Classic is the look of Stint for Teamwork.").foregroundStyle(.secondary)
                 }
             }
             Section {
@@ -53,7 +66,7 @@ struct GeneralSettings: View {
                     .foregroundStyle(.secondary)
             }
             Section {
-                Picker("Start/Pause from any app", selection: $shortcut) {
+                Picker("Start/\(Product.stop) from any app", selection: $shortcut) {
                     ForEach(HotKey.Preset.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .onChange(of: shortcut) { _, preset in
@@ -61,31 +74,18 @@ struct GeneralSettings: View {
                 }
                 if shortcutTaken {
                     Label("Another app already uses \(shortcut.rawValue). Pick a different one.", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Look.red)
                 }
             } header: {
                 Text("Keyboard")
             } footer: {
-                Text("Pauses the running timer, or resumes the last one.").foregroundStyle(.secondary)
+                Text("\(Product.stop)s the running timer, or resumes the last one.").foregroundStyle(.secondary)
             }
-            Section {
-                Picker("Rounding", selection: $rounding) {
-                    ForEach(Rounding.allCases) { Text($0.rawValue).tag($0) }
-                }
-                Picker("Step", selection: $roundingStep) {
-                    ForEach(Rounding.steps, id: \.self) { Text("\($0) minutes").tag($0) }
-                }
-                .disabled(rounding == .off)
-            } header: {
-                Text("Time Logs")
-            } footer: {
-                Text("Applied when you log, and you can still edit the result. With 15 minutes, 1:13 rounds up to 1:15 or down to 1:00. Time is never rounded down to zero.")
-                    .foregroundStyle(.secondary)
-            }
+            if !Product.isKeito { roundingSection } // stopping a timer logs it as it stands; Keito rounds its own reports
             Section {
                 Picker("Working day", selection: Binding(get: { store.customDayLength != nil },
                                                          set: { store.customDayLength = $0 ? teamworkDays.max() ?? 8 * 3600 : nil })) {
-                    Text(teamworkDays.isEmpty ? "From Teamwork" : "From Teamwork (\(teamworkDaySummary))").tag(false)
+                    Text(teamworkDays.isEmpty ? "From \(Product.service)" : "From \(Product.service) (\(teamworkDaySummary))").tag(false)
                     Text("Custom").tag(true)
                 }
                 if let custom = store.customDayLength {
@@ -96,7 +96,8 @@ struct GeneralSettings: View {
             } header: {
                 Text("Targets")
             } footer: {
-                Text("Sets the daily and weekly targets. Teamwork's come from your working hours in Edit My Details, or else your profile's day length.")
+                Text("Sets the daily and weekly targets. " + (Product.isKeito ? "Keito's is your weekly capacity, spread over Monday to Friday."
+                    : "Teamwork's come from your working hours in Edit My Details, or else your profile's day length."))
                     .foregroundStyle(.secondary)
             }
             Section {
@@ -112,16 +113,18 @@ struct GeneralSettings: View {
             Section {
                 Toggle("Remind me when no timer is running", isOn: $remindersEnabled)
                 Toggle("Alert when a timer runs over 8 hours", isOn: $longTimerAlert)
-                Toggle("Remind me to log timers at the end of the day", isOn: $endOfDayNudge)
+                if !Product.isKeito { Toggle("Remind me to log timers at the end of the day", isOn: $endOfDayNudge) }
             } header: {
                 Text("Notifications")
             } footer: {
-                Text("Reminders come every 30 minutes on weekdays, 9:00–17:00, after you last tracked time, until today's working hours are in. The end-of-day reminder comes once on weekdays from 17:00 if timers are left, with Log All.")
+                Text("Reminders come every 30 minutes on weekdays, 9:00–17:00, after you last tracked time, until today's working hours are in." + (Product.isKeito ? ""
+                    : " The end-of-day reminder comes once on weekdays from 17:00 if timers are left, with Log All."))
                     .foregroundStyle(.secondary)
             }
             .onChange(of: remindersEnabled || longTimerAlert || endOfDayNudge) { _, on in
                 if on { Task { await Reminders.requestPermission() } }
             }
+#if !KEITO
             Section {
                 Toggle("Install updates automatically", isOn: $autoUpdate)
                 LabeledContent("Stint \(Updater.current)") { updateStatus }
@@ -135,10 +138,29 @@ struct GeneralSettings: View {
                                 : "Stint only checks when you click Check Now.")
                     .foregroundStyle(.secondary)
             }
+#endif
         }
         .formStyle(.grouped)
     }
 
+    private var roundingSection: some View {
+        Section {
+            Picker("Rounding", selection: $rounding) {
+                ForEach(Rounding.allCases) { Text($0.rawValue).tag($0) }
+            }
+            Picker("Step", selection: $roundingStep) {
+                ForEach(Rounding.steps, id: \.self) { Text("\($0) minutes").tag($0) }
+            }
+            .disabled(rounding == .off)
+        } header: {
+            Text("Time Logs")
+        } footer: {
+            Text("Applied when you log, and you can still edit the result. With 15 minutes, 1:13 rounds up to 1:15 or down to 1:00. Time is never rounded down to zero.")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+#if !KEITO
     @ViewBuilder private var updateStatus: some View {
         switch updater.status {
         case .checking:
@@ -163,6 +185,8 @@ struct GeneralSettings: View {
         }
     }
 
+#endif
+
     /// Teamwork's working-day lengths, one per working weekday.
     private var teamworkDays: [TimeInterval] {
         Array(workingDays(teamwork: store.teamworkHours, lengthOfDay: store.teamworkDayLength, custom: nil).values)
@@ -175,6 +199,66 @@ struct GeneralSettings: View {
     }
 }
 
+#if KEITO
+struct AccountSettings: View {
+    @Environment(Store.self) private var store
+    @AppStorage("companyID") private var company = ""
+    @AppStorage("jiraSite") private var jiraSite = "" // read by `KeitoEntry.ticket`
+    @State private var key = ""
+    @State private var signingIn = false
+    @State private var error: String?
+
+    var body: some View {
+        Form {
+            if store.isSignedIn {
+                Section {
+                    LabeledContent("Workspace", value: store.workspace ?? "—")
+                    LabeledContent("Signed in as", value: store.accountName ?? "—")
+                }
+                Section {
+                    TextField("Jira site", text: $jiraSite, prompt: Text("acme.atlassian.net"))
+                } footer: {
+                    Text("Links tickets started from Keito's Jira panel. Keito doesn't pass on their address.").foregroundStyle(.secondary)
+                }
+                Section {
+                    Button("Sign Out", role: .destructive) {
+                        do { try store.signOut() } catch { self.error = error.localizedDescription }
+                    }
+                }
+            } else {
+                Section {
+                    TextField("Company ID", text: $company, prompt: Text("Paste from Keito"))
+                    SecureField("API key", text: $key, prompt: Text("kto_…"))
+                } footer: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("On Keito's API & Developers page, copy the Company ID, then create a key with All permitted operations; a read-only key can't start timers. It's under Personal API keys, or Integration keys for owners and administrators (choose yourself). Keito shows the key once. Stint keeps it in your Keychain.")
+                        Link("Open API & Developers", destination: keitoSite.appending(path: "settings/developers")).foregroundStyle(Look.quiet ? AnyShapeStyle(Look.softLabel) : AnyShapeStyle(.tint))
+                    }
+                    .foregroundStyle(.secondary)
+                }
+                Button("Sign In") {
+                    error = nil
+                    signingIn = true
+                    Task {
+                        do { try await store.signIn(company: company, key: key) } catch { self.error = error.localizedDescription }
+                        signingIn = false
+                    }
+                }
+                .primaryAction()
+                .disabled(company.isEmpty || key.isEmpty || signingIn)
+                if signingIn {
+                    HStack {
+                        ProgressView().controlSize(.small)
+                        Text("Signing in…").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if let error { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Look.red) }
+        }
+        .formStyle(.grouped)
+    }
+}
+#else
 struct AccountSettings: View {
     enum Method: String, CaseIterable, Identifiable {
         case token = "API Token"
@@ -284,7 +368,7 @@ struct AccountSettings: View {
                     }
                 }
             }
-            if let error { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
+            if let error { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Look.red) }
         }
         .formStyle(.grouped)
         .task(id: showsMethods && method == .oauth) {
@@ -318,3 +402,4 @@ struct AccountSettings: View {
         }
     }
 }
+#endif

@@ -11,7 +11,7 @@ var failed = 0
 }
 let configuration = URLSessionConfiguration.ephemeral
 configuration.protocolClasses = [MockProtocol.self]
-TeamworkClient.session = URLSession(configuration: configuration)
+APIClient.session = URLSession(configuration: configuration)
 let state = MockProtocol.state
 let suite = "TeamworkTimerFormChecks.\(UUID())"
 let defaults = UserDefaults(suiteName: suite)!

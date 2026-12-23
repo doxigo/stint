@@ -12,13 +12,15 @@ struct TeamworkTimerApp: App {
         HotKey.apply(HotKey.saved) { Task { await store.pauseOrResume() } }
         Task {
             StatusItem.install(store)
+#if !KEITO
             Updater.shared.start(store)
+#endif
         }
     }
 
     var body: some Scene {
-        Window("Stint", id: "main") {
-            MainWindow().environment(store).tint(Brand.purple).id(store.sessionID)
+        Window(Product.name, id: "main") {
+            MainWindow().environment(store).id(store.sessionID)
         }
         .defaultSize(width: 920, height: 620)
         // Stint lives in the menu bar; `open Stint.app --args -openWindowAtLaunch YES` opens the window too (for test copies).
@@ -68,7 +70,7 @@ struct AppCommands: Commands {
             .disabled(!store.isSignedIn)
         }
         CommandMenu("Timer") {
-            Button(store.runningTimer == nil ? "Resume Last Timer" : "Pause Timer") {
+            Button(store.runningTimer == nil ? "Resume Last Timer" : "\(Product.stop) Timer") {
                 Task { await store.pauseOrResume() }
             }
             .keyboardShortcut(.return, modifiers: .command)
