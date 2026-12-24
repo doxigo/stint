@@ -68,7 +68,7 @@ if name == 'xcrun' and 'notarytool' in sys.argv and os.environ.get('FAIL_NOTARY'
     calls = (root / 'calls').read_text()
     assert 'codesign --force --sign -' in calls, 'explicit unsigned release is ad-hoc signed'
     assert 'notarytool' not in calls and 'stapler' not in calls, 'unsigned release never claims notarization'
-    for name, file in [('Stint', 'Stint'), ('Stint for Keito', 'Stint-for-Keito')]:
+    for name, file in [('Stint', 'Stint-for-Teamwork'), ('Stint for Keito', 'Stint-for-Keito')]:
         assert f'hdiutil create -volname {name} -srcfolder' in calls and (root / f'build/{file}.dmg').exists(), 'an unsigned release produces a disk image of each app'
         assert f'ditto -c -k --keepParent build/{name}.app build/{file}.zip' in calls, 'and the zip it updates itself from, with that app alone'
     (root / 'calls').unlink()
@@ -164,12 +164,12 @@ if name == 'xcrun' and 'notarytool' in sys.argv and os.environ.get('FAIL_NOTARY'
     assert any('--options runtime --timestamp' in line for line in calls)
     assert any('codesign --verify --deep --strict' in line for line in calls)
     image = next(i for i, line in enumerate(calls) if line.startswith('hdiutil create'))
-    signed = next(i for i, line in enumerate(calls) if line.startswith('codesign') and 'Stint.dmg' in line)
-    submit = next(i for i, line in enumerate(calls) if 'notarytool submit build/Stint.dmg' in line)
-    staple = next(i for i, line in enumerate(calls) if 'stapler staple build/Stint.dmg' in line)
-    validate = next(i for i, line in enumerate(calls) if 'stapler validate build/Stint.dmg' in line)
+    signed = next(i for i, line in enumerate(calls) if line.startswith('codesign') and 'Stint-for-Teamwork.dmg' in line)
+    submit = next(i for i, line in enumerate(calls) if 'notarytool submit build/Stint-for-Teamwork.dmg' in line)
+    staple = next(i for i, line in enumerate(calls) if 'stapler staple build/Stint-for-Teamwork.dmg' in line)
+    validate = next(i for i, line in enumerate(calls) if 'stapler validate build/Stint-for-Teamwork.dmg' in line)
     assert image < signed < submit < staple < validate, 'disk image is signed, then notarized, then stapled'
-    assert (root / 'build/Stint.zip').exists() and any(line.startswith('ditto -c -k') for line in calls[validate:]), 'the update zip is made from the notarized app'
+    assert (root / 'build/Stint-for-Teamwork.zip').exists() and any(line.startswith('ditto -c -k') for line in calls[validate:]), 'the update zip is made from the notarized app'
     assert '--options runtime' in calls[next(i for i, line in enumerate(calls) if line.startswith('codesign --force'))], 'app is signed with the hardened runtime first'
     assert any('stapler staple build/Stint-for-Keito.dmg' in line for line in calls), 'Stint for Keito is notarized too'
     # The workflow's own publishing step: a release for each app. Installed Stints update from GitHub's latest release,
@@ -193,12 +193,12 @@ else: open('releases', 'a').write('|'.join(sys.argv[3:]) + '\\n' + open(sys.argv
         assert run.returncode == 0, run.stderr.decode()
         return (root / 'releases').read_text()
     notes = f'--notes-file|{root}/notes.md|--generate-notes|--notes-start-tag|v0.6.7'
-    stint = f'v0.7.0|build/Stint.dmg|build/Stint.zip|--title|Stint 0.7.0|{notes}|--verify-tag|--latest\n'
+    stint = f'v0.7.0|build/Stint-for-Teamwork.dmg|build/Stint-for-Teamwork.zip|--title|Stint for Teamwork 0.7.0|{notes}|--verify-tag|--latest\n'
     keito = f'keito-v0.7.0|build/Stint-for-Keito.dmg|build/Stint-for-Keito.zip|--title|Stint for Keito 0.7.0|{notes}|--target|abc123|--latest=false\n'
     assert published('v0.7.0', 'true') == stint + keito, 'a v tag releases both apps, apart'
     assert published('keito-v0.7.0', 'true') == keito, 'a keito-v tag Stint for Keito alone'
     unsigned = published('v0.7.0', 'false').split(keito)
-    assert '`Stint.dmg`' in unsigned[0] and '"/Applications/Stint.app"' in unsigned[0] and 'Keito' not in unsigned[0], unsigned[0]
+    assert '`Stint-for-Teamwork.dmg`' in unsigned[0] and '"/Applications/Stint.app"' in unsigned[0] and 'Keito' not in unsigned[0], unsigned[0]
     assert '`Stint-for-Keito.dmg`' in unsigned[1] and '"/Applications/Stint for Keito.app"' in unsigned[1] and '{' not in ''.join(unsigned), unsigned[1]
 # The app takes its sign-in redirect (appRedirect in Models.swift); the repo never carries a client.
 source = plistlib.loads(Path('Info.plist').read_bytes())

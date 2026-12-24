@@ -22,7 +22,7 @@ Each app uses its service's own timers: one started on the web shows up in Stint
 
 - Lives in the menu bar: live time in the status item, a popover for today (timers, logged time, week strip, daily target), and a main window (Timers, Today, This Week, This Month, Pinned, Starred Projects, My Tasks, Settings; in Stint for Keito: Today, This Week, This Month, Pinned, Projects, Settings).
 - Sign-in: Sign in with Teamwork, or under Advanced an API token or your own Developer Portal app; for Keito, a Company ID and API key. Credentials in the macOS Keychain.
-- Distributed as `Stint.dmg` and `Stint-for-Keito.dmg` from GitHub Releases, each app with its own; current builds are unsigned, so macOS asks for approval on first open.
+- Distributed as `Stint-for-Teamwork.dmg` and `Stint-for-Keito.dmg` from GitHub Releases, each app with its own; current builds are unsigned, so macOS asks for approval on first open.
 
 ## Capabilities and Constraints
 

@@ -2,13 +2,14 @@
 # Builds both apps without Xcode: "Stint.app" (for Teamwork) and "Stint for Keito.app", the same source as an app of
 # its own beside it (see `Product` in Models.swift). It installs them on this Mac or, for a release, makes a disk image
 # and a zip of each. Always both, so a change to the code they share never reaches only one; KEITO=0 makes Stint alone
-# and KEITO=1 Stint for Keito alone.
+# and KEITO=1 Stint for Keito alone. Stint's files say it's the one for Teamwork, but the app in them stays
+# "Stint.app": from 0.6.4 that's the name Updater.swift looks for in a disk image.
 set -eu
 cd "$(dirname "$0")"
 both=
 [ -n "${KEITO:-}" ] || both=1
 [ "${KEITO:-}" != 0 ] || KEITO=
-name=Stint file=Stint bundle_id=com.doxigo.TeamworkTimer binary=TeamworkTimer
+name=Stint file=Stint-for-Teamwork bundle_id=com.doxigo.TeamworkTimer binary=TeamworkTimer
 if [ -n "${KEITO:-}" ]; then
     name="Stint for Keito" file=Stint-for-Keito bundle_id=com.doxigo.StintKeito binary=StintKeito
 fi

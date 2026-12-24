@@ -21,7 +21,7 @@
 
 | App | Tracks time in | Download |
 | --- | --- | --- |
-| **Stint for Teamwork** | [Teamwork.com](https://www.teamwork.com) | [`Stint.dmg`](https://github.com/doxigo/stint/releases/latest/download/Stint.dmg) |
+| **Stint for Teamwork** | [Teamwork.com](https://www.teamwork.com) | [`Stint-for-Teamwork.dmg`](https://github.com/doxigo/stint/releases/latest/download/Stint-for-Teamwork.dmg) |
 | **Stint for Keito** | [Keito](https://keito.ai) | [`Stint-for-Keito.dmg`](https://github.com/doxigo/stint/releases?q=keito), in its newest release |
 
 They come from one source but are separate apps, each with its own sign-in, settings, pins and menu bar item, so both can run at once. Each updates itself from its own releases.
@@ -87,7 +87,7 @@ The same menu bar timer for Keito: the popover, the window, pins, shortcuts, tar
 
 ## Install
 
-1. Download the app from [the table above](#two-apps) and open the disk image: `Stint.dmg` for Teamwork, `Stint-for-Keito.dmg` for Keito.
+1. Download the app from [the table above](#two-apps) and open the disk image: `Stint-for-Teamwork.dmg` for Teamwork, `Stint-for-Keito.dmg` for Keito.
 2. Drag the app onto the Applications folder, then open it from Applications.
 
 Releases are signed with a Developer ID and notarized once the [signing secrets](#releases) are configured. Until then they are published as **unsigned releases**: macOS blocks the first launch. Open the app, click **Done** on the warning, then click **Open Anyway** in **System Settings › Privacy & Security › Security** (it's there for about an hour) and enter your login password to confirm. Or run `xattr -dr com.apple.quarantine "/Applications/Stint.app"` (`"/Applications/Stint for Keito.app"` for the other one).
@@ -148,7 +148,7 @@ It signs with a self-signed identity it creates once in `.signing/` (git-ignored
 
 ### Releases
 
-A `v*` tag publishes both apps, each as a release of its own: `v0.7.0` with `Stint.dmg`, and `keito-v0.7.0` with `Stint-for-Keito.dmg`. A `keito-v*` tag publishes Stint for Keito alone. Only Stint for Teamwork's release is GitHub's "latest", because that's the one it updates itself from.
+A `v*` tag publishes both apps, each as a release of its own: `v0.7.0` with `Stint-for-Teamwork.dmg`, and `keito-v0.7.0` with `Stint-for-Keito.dmg`. A `keito-v*` tag publishes Stint for Keito alone. Only Stint for Teamwork's release is GitHub's "latest", because that's the one it updates itself from.
 
 They are signed, notarized and stapled when these GitHub Actions secrets exist, otherwise unsigned, with notes that say how to open them:
 
@@ -164,7 +164,7 @@ For a signed local release, import your Developer ID Application identity, creat
 SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE="your-profile" ./bundle.sh
 ```
 
-The notarized disk images are `build/Stint.dmg` and `build/Stint-for-Keito.dmg`. Local builds without these variables use the development signing identity and are not public release artifacts.
+The notarized disk images are `build/Stint-for-Teamwork.dmg` and `build/Stint-for-Keito.dmg`. Local builds without these variables use the development signing identity and are not public release artifacts.
 
 Account data is isolated by site and user. Pins, recents and idle adjustments saved before that are adopted once by the first account that signs in.
 
