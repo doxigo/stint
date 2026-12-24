@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stint: a native Mac menu bar timer for Teamwork.com</title>
-<meta name="description" content="Stint keeps your Teamwork.com timers in the macOS menu bar. Start, pause and log time in a click, in sync with Teamwork on the web. Free, native, for Apple silicon.">
+<title>Stint: native Mac menu bar timers for Teamwork.com and Keito</title>
+<meta name="description" content="Stint keeps your Teamwork.com or Keito timers in the macOS menu bar. Start, stop and log time in a click, in sync with the web. Two free, native apps for Apple silicon.">
 <link rel="canonical" href="https://doxigo.github.io/stint/">
-<meta name="theme-color" content="#13122e">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131220" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Stint for Teamwork.com">
-<meta property="og:description" content="A native macOS menu bar timer for Teamwork.com. Start, pause and log time in a click.">
+<meta property="og:title" content="Stint for Teamwork.com and Keito">
+<meta property="og:description" content="Native Mac menu bar timers for Teamwork.com and Keito. Start, stop and log time in a click.">
 <meta property="og:url" content="https://doxigo.github.io/stint/">
-<meta property="og:image" content="https://doxigo.github.io/stint/screenshots/hero.png">
+<meta property="og:image" content="https://doxigo.github.io/stint/assets/link-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/icon.png">
@@ -25,78 +26,70 @@
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l12-7.2a1 1 0 0 0 0-1.72l-12-7.2A1 1 0 0 0 7 4.8Z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.2"/><rect x="14" y="4" width="5" height="16" rx="1.2"/></symbol>
-  <symbol id="i-start" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l-3 2"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.6"/></symbol>
+  <symbol id="i-stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4M9.5 3h5M12 3v3M18 6.8l1.4-1.4"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path stroke-width="3" d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+  <symbol id="i-start" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2H8"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3.5h6M10 3.5v6l-3 4h10l-3-4v-6M12 13.5V21"/></symbol>
-  <symbol id="i-chart" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="3" height="7.5" rx="1"/><rect x="10.5" y="8.5" width="3" height="9.5" rx="1"/><rect x="16.5" y="6" width="3" height="12" rx="1"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><rect x="2.5" y="10" width="4.6" height="8.5" rx="1.3"/><rect x="9.7" y="8" width="4.6" height="10.5" rx="1.3"/><rect x="16.9" y="5.5" width="4.6" height="13" rx="1.3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
   <symbol id="i-window" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M6.5 8.5h.01M9 8.5h.01"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
-  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.5a4 4 0 0 1 6 0"/><circle cx="12" cy="19.5" r=".7"/></symbol>
-  <symbol id="i-toggles" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="6.5" rx="3.25"/><rect x="3" y="13" width="18" height="6.5" rx="3.25"/><circle cx="15.5" cy="7.75" r="1.6"/><circle cx="8.5" cy="16.25" r="1.6"/></symbol>
-  <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M6 3.5 18.5 13l-5.6.9 3.3 6.3-2.4 1.2-3.3-6.3L6 19Z"/></symbol>
   <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.5-1A4.5 4.5 0 0 0 7 18.5Z"/></symbol>
-  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5Z"/></symbol>
 </svg>
 
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap bar">
-    <a class="brand" href="./"><img src="assets/icon.png" alt="" width="30" height="30">Stint</a>
+    <a class="brand" href="./"><img src="assets/icon.png" alt="" width="30" height="30"><img src="assets/icon-keito.png" alt="" width="30" height="30">Stint</a>
     <nav aria-label="Site">
       <a href="help/">Help</a>
       <a href="privacy/">Privacy</a>
       <a href="terms/">Terms</a>
       <a href="https://github.com/doxigo/stint">GitHub</a>
     </nav>
-    <a class="button light get-pill" href="https://github.com/doxigo/stint/releases/latest/download/Stint.dmg"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download</a>
+    <a class="button slim" href="#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download</a>
   </div>
 </header>
 
 <main id="main">
-  <section class="hero" aria-labelledby="hero-title">
+<section class="hero" aria-labelledby="hero-title">
     <div class="wrap">
-      <h1 id="hero-title" class="rise">Your Teamwork timers, one click away<span class="dot">.</span></h1>
-      <div class="hero-row rise">
-        <p class="lede">Stint is a small, native Mac app that keeps Teamwork.com time tracking in your menu bar. Start, pause and log time without opening a browser tab, while your timers stay in sync with Teamwork on the web.</p>
-        <div class="cta">
-          <a class="button light big" href="https://github.com/doxigo/stint/releases/latest/download/Stint.dmg"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Mac</a>
-          <p class="meta">Free · macOS 26 or later · Apple silicon</p>
-          <p class="meta">An independent project, not made or endorsed by Teamwork.com.</p>
+      <div class="two intro">
+        <h1 id="hero-title">Your Teamwork and Keito timers, one click away</h1>
+        <div>
+          <p class="lede">Stint keeps time tracking in your Mac's menu bar. It comes as two small, native apps: one for Teamwork.com, one for Keito. Start, stop and log time without opening a browser tab.</p>
+          <p class="small">Free, for macOS 26 or later on Apple silicon.</p>
         </div>
       </div>
-
-      <div class="stage rise" data-demo role="group" aria-label="Live demo of Stint with sample data">
-        <div class="menubar" aria-hidden="true"></div>
-        <div class="mb-item">
-          <button class="badge" type="button" aria-expanded="true" aria-controls="demo-pop" aria-label="Stint, running, 38 minutes. Show or hide the popover." data-badge>
-            <span class="seg"><svg class="i" aria-hidden="true"><use href="#i-pause" data-badge-glyph/></svg></span><span class="time" data-badge-time>0:38:12</span>
-          </button>
-        </div>
-        <div class="mb-tail" aria-hidden="true">
-          <svg class="i wide"><use href="#i-wifi"/></svg>
-          <svg class="i"><use href="#i-toggles"/></svg>
-          <span class="wide">Thu 15 Oct</span><span data-clock>14:32</span>
-        </div>
-
-        <p class="demo-hint"><b>Try it.</b>This popover is live, with sample data. Pause the timer or start another, and watch the menu bar.</p>
-
-        <img class="stage-window" src="assets/window-week.webp" width="1860" height="1287" fetchpriority="high"
-             alt="Stint's main window in Dark Mode on This Week, with a bar chart of logged time per day against the target">
-
-        <div class="pop" id="demo-pop" data-pop>
-          <div class="pop-head"><b>Today: Thursday, 15 Oct<span class="dot">.</span></b><span><span data-total>2:03</span> / 7:30</span></div>
+      <div class="two" data-demo role="group" aria-label="Live demos of both apps with sample data">
+        <div class="app tw" data-app="teamwork">
+          <div class="app-head">
+            <img src="assets/icon.png" alt="" width="48" height="48">
+            <div><h2>Stint for Teamwork</h2><p>Pause, resume, then log your day.</p></div>
+            <a class="button own slim" href="https://github.com/doxigo/stint/releases/latest/download/Stint.dmg" aria-label="Download Stint for Teamwork"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download</a>
+          </div>
+          <div class="screen">
+            <div class="menubar">
+              <button class="badge" type="button" aria-expanded="true" aria-controls="demo-pop" aria-label="Stint for Teamwork, running, 38 minutes. Show or hide the popover." data-badge>
+                <span class="seg"><svg class="i" aria-hidden="true"><use href="#i-pause" data-badge-glyph/></svg></span><span class="time" data-badge-time>0:38:12</span>
+              </button>
+              <span aria-hidden="true"><span class="wide">Thu 15 Oct</span><span data-clock>14:32</span></span>
+            </div>
+            <div class="pop" id="demo-pop" data-pop>
+          <div class="pop-head"><b>Today: Thursday, 15 Oct<i>.</i></b><span><span data-total>2:03</span> / 7:30</span></div>
           <ol class="pop-week" aria-label="This week's logged time">
             <li class="chev" aria-hidden="true"><svg class="i"><use href="#i-left"/></svg></li>
             <li><small>MON</small><b>12</b><span>7:45</span></li>
             <li><small>TUE</small><b>13</b><span>6:50</span></li>
             <li><small>WED</small><b>14</b><span>7:35</span></li>
             <li class="is-today" aria-current="date"><small>THU</small><b>15</b><span data-total>2:03</span></li>
-            <li><small>FRI</small><b>16</b><span>0:00</span></li>
-            <li><small>SAT</small><b>17</b><span>0:00</span></li>
-            <li><small>SUN</small><b>18</b><span>0:00</span></li>
+            <li><small>FRI</small><b>16</b><span>&nbsp;</span></li>
+            <li><small>SAT</small><b>17</b><span>&nbsp;</span></li>
+            <li><small>SUN</small><b>18</b><span>&nbsp;</span></li>
             <li class="chev" aria-hidden="true"><svg class="i"><use href="#i-right"/></svg></li>
           </ol>
           <div class="pop-sec"><span>Timers</span></div>
@@ -133,139 +126,186 @@
             <span><svg class="i"><use href="#i-window"/></svg>Open Window <svg class="i"><use href="#i-down"/></svg></span>
           </div>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="features-title">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="features-title">Time tracking that stays out of your way</h2>
-        <p>Logging time is easiest when it takes a second. Stint puts Teamwork's own timers in the macOS menu bar, so starting the next task, pausing for lunch or logging the day is a click or a keystroke away.</p>
-      </div>
-
-      <div class="bento">
-        <article class="panel span-5">
-          <h3>Your whole day in the menu bar</h3>
-          <p>Click the timer in the menu bar to see today at a glance.</p>
-          <ul class="checks">
-            <li>Running and paused timers, each with Start, Pause, Edit and Log</li>
-            <li>The time you've logged today, against your working-day target</li>
-            <li>A week strip with each day's total. Press <kbd>←</kbd> and <kbd>→</kbd> to move between days.</li>
-            <li>Log All sends every timer to Teamwork in one go</li>
-          </ul>
-          <div class="pop mini" aria-hidden="true">
-            <div class="toast-wrap"><p class="toast"><svg class="i"><use href="#i-check"/></svg>Logged 0:15 to Daily standup</p></div>
-            <div class="pop-sec"><span>Logged</span><span>1:00</span></div>
-            <ul class="pop-list">
-              <li class="row"><div class="row-text"><b>Daily standup</b><span>Internal</span></div><span class="row-time">0:15</span><span class="row-btn"><svg class="i"><use href="#i-start"/></svg><span>Start</span></span></li>
-              <li class="row"><div class="row-text"><b>Client meetings &amp; support</b><span>Northwind Support</span></div><span class="row-time">0:45</span><span class="row-btn"><svg class="i"><use href="#i-start"/></svg><span>Start</span></span></li>
-            </ul>
-            <div class="pop-foot">
-              <span><svg class="i"><use href="#i-plus"/></svg></span>
-              <span><svg class="i"><use href="#i-pin"/></svg></span>
-              <span><svg class="i"><use href="#i-chart"/></svg></span>
-              <span><svg class="i"><use href="#i-check"/></svg>Log All</span>
-              <span><svg class="i"><use href="#i-window"/></svg>Open Window <svg class="i"><use href="#i-down"/></svg></span>
-            </div>
           </div>
-        </article>
-
-        <article class="panel span-7">
-          <h3>A window for the bigger picture</h3>
-          <p>Open the main window for Timers, Today, This Week, This Month, Pinned, Starred Projects and My Tasks. Edit a timer's task, notes or tracked time, and fix or delete logged entries, all in one place.</p>
-          <p>This Week charts the time you've logged each day against your target. Click a day to jump to its entries. Your target comes from your working hours in Teamwork, or set your own.</p>
-          <div class="shot-bleed top"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/window-today-dark.webp"><img src="assets/window-today.webp" width="1640" height="1135" loading="lazy" alt="The Today page in the main window, listing timers and the day's logged entries"></picture></div>
-        </article>
-
-        <article class="panel span-7 tall">
-          <h3>Make it yours</h3>
-          <p>Choose how the timer looks in the menu bar: time, task and time, or just an icon, with a purple pill while a timer runs. Set a shortcut that starts and pauses from any app, round durations when you log, and pick when Stint should remind you.</p>
-          <ul class="styles art" aria-label="Menu bar styles while a timer runs">
-            <li><span class="badge"><span class="seg"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></span><span class="time">Fix navigation&nbsp;&nbsp;0:38</span></span><small>Task and time</small></li>
-            <li><span class="badge"><span class="seg"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></span><span class="time">0:38</span></span><small>Time</small></li>
-            <li><span class="badge"><span class="seg"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></span></span><small>Icon only</small></li>
+        </div>
+        <div class="app kt" data-app="keito">
+          <div class="app-head">
+            <img src="assets/icon-keito.png" alt="" width="48" height="48">
+            <div><h2>Stint for Keito</h2><p>Stop, and the time is saved.</p></div>
+            <!-- Not GitHub's "latest" release, so this link names a version (also under #download). An older one updates itself; raise it when releasing. --><a class="button own slim" href="https://github.com/doxigo/stint/releases/download/keito-v0.6.7/Stint-for-Keito.dmg" aria-label="Download Stint for Keito"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download</a>
+          </div>
+          <div class="screen">
+            <div class="menubar">
+              <button class="badge" type="button" aria-expanded="true" aria-controls="demo-pop-keito" aria-label="Stint for Keito, running, 1 hour 12 minutes. Show or hide the popover." data-badge>
+                <span class="seg"><svg class="i" aria-hidden="true"><use href="#i-stop" data-badge-glyph/></svg></span><span class="time" data-badge-time>1:12:12</span>
+              </button>
+              <span aria-hidden="true"><span class="wide">Thu 15 Oct</span><span data-clock>14:32</span></span>
+            </div>
+            <div class="pop" id="demo-pop-keito" data-pop>
+          <div class="q-card" data-card>
+            <span class="q-time" data-card-time>1:12</span>
+            <button type="button" aria-label="Stop Speed up image loading" data-main><svg class="i" aria-hidden="true"><use href="#i-stop"/></svg></button>
+            <b data-card-title>Speed up image loading</b><span data-card-place>APP-17 · Mobile App</span>
+          </div>
+          <div class="q-day"><b>Today <svg class="i" aria-hidden="true"><use href="#i-down"/></svg></b><span><span data-total>5:17</span> <small>of 7:30</small></span></div>
+          <ol class="q-week" aria-label="This week, each day's share of its target">
+            <li><i style="--share:98%"></i>Mon</li>
+            <li><i style="--share:100%"></i>Tue</li>
+            <li><i style="--share:90%"></i>Wed</li>
+            <li class="is-today" aria-current="date"><i data-share style="--share:70%"></i>Thu</li>
+            <li><i style="--share:0%"></i>Fri</li>
+            <li><i style="--share:0%"></i>Sat</li>
+            <li><i style="--share:0%"></i>Sun</li>
+          </ol>
+          <ul class="q-list" data-entries>
+            <li data-seconds="900" data-place="Internal · Meetings"><b>Stand-up</b><span>Internal</span><span class="tnum" data-time>0:15</span><button type="button" aria-label="Resume Stand-up"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button></li>
+            <li data-seconds="5400" data-place="WEB-31 · Website Redesign"><b>Checkout forgets the delivery address</b><span>WEB-31</span><span class="tnum" data-time>1:30</span><button type="button" aria-label="Resume Checkout forgets the delivery address"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button></li>
+            <li data-seconds="1800" data-place="WEB-38 · Website Redesign"><b>Cookie notice covers the footer</b><span>WEB-38</span><span class="tnum" data-time>0:30</span><button type="button" aria-label="Resume Cookie notice covers the footer"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button></li>
+            <li data-seconds="2700" data-place="Northwind Support · Meetings"><b>Weekly sync with the client</b><span>Northwind Support</span><span class="tnum" data-time>0:45</span><button type="button" aria-label="Resume Weekly sync with the client"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button></li>
+            <li data-seconds="1500" data-place="WEB-40 · Website Redesign"><b>Broken link in the newsletter</b><span>WEB-40</span><span class="tnum" data-time>0:25</span><button type="button" aria-label="Resume Broken link in the newsletter"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button></li>
+            <li data-seconds="2400" data-place="APP-9 · Mobile App"><b>Crash when the network drops</b><span>APP-9</span><span class="tnum" data-time>0:40</span><button type="button" aria-label="Resume Crash when the network drops"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button></li>
+            <li data-seconds="4332" data-place="APP-17 · Mobile App" hidden><b>Speed up image loading</b><span>APP-17</span><span class="tnum" data-time>1:12</span><button type="button" aria-label="Resume Speed up image loading"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button></li>
           </ul>
-          <div class="shot-bleed top"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/window-settings-dark.webp"><img src="assets/window-settings.webp" width="1400" height="969" loading="lazy" alt="Settings: menu bar style, keyboard shortcut, rounding and working-day target"></picture></div>
-        </article>
-
-        <article class="panel span-5">
-          <h3>Log with care</h3>
-          <p>Type durations the way you think of them, round to a step you choose, mark the task complete and set billable time.</p>
-          <ul class="durations art" aria-label="Duration formats">
-            <li><code>1:30</code><span>1 hour 30 minutes</span></li>
-            <li><code>1.5h</code><span>1 hour 30 minutes</span></li>
-            <li><code>90m</code><span>1 hour 30 minutes</span></li>
-            <li><code>:45</code><span>45 minutes</span></li>
-            <li><code>530</code><span>5 hours 30 minutes</span></li>
-          </ul>
-        </article>
-
-        <article class="panel span-5">
-          <h3>Pinned tasks</h3>
-          <p>Pin the work you repeat and start it from the popover with <kbd>⌘1</kbd> to <kbd>⌘9</kbd>.</p>
-          <ul class="pins art" aria-label="Pinned tasks, sample data">
-            <li><span>Daily standup <small>Internal</small></span><kbd>⌘1</kbd></li>
-            <li><span>Code review <small>Website Redesign</small></span><kbd>⌘2</kbd></li>
-            <li><span>Client meetings &amp; support <small>Northwind Support</small></span><kbd>⌘3</kbd></li>
-          </ul>
-        </article>
+          <div class="q-foot"><span class="q-new" aria-hidden="true"><svg class="i"><use href="#i-plus"/></svg>New Timer</span><span class="q-toast" role="status" data-toast></span><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><svg class="i" aria-hidden="true"><use href="#i-dots"/></svg></div>
+        </div>
+          </div>
+        </div>
       </div>
+      <p class="small demo-hint">Both are live, with sample data. Start and stop a few timers, and watch the menu bars.</p>
+    </div>
+  </section>
 
-      <div class="extras">
-        <div><h3>Find any task</h3><p>Starred projects, tasks due today and recent work come first. Search everything else, or paste a Teamwork task link.</p></div>
-        <div><h3>Edit as you go</h3><p>Move a running timer to another task, change its notes or tracked time, and edit logged entries later.</p></div>
-        <div><h3>Idle detection</h3><p>Back from a break? Keep the time you were away, or remove it and continue or stop.</p></div>
-        <div><h3>Gentle reminders</h3><p>A nudge when no timer is running, an alert for timers left on too long, and a reminder to log at the end of the day.</p></div>
+  <section class="section" aria-labelledby="apps-title">
+    <div class="wrap">
+      <div class="two head">
+        <h2 id="apps-title">Two apps, each at home in its own service</h2>
+        <p class="lede">Teamwork and Keito track time differently, so each app follows its own. They keep separate sign-ins, settings and pins. Use one, or run both at once.</p>
+      </div>
+      <table class="compare">
+        <thead><tr><td></td><th scope="col"><span><img src="assets/icon.png" alt="" width="28" height="28">Stint for Teamwork</span></th><th scope="col"><span><img src="assets/icon-keito.png" alt="" width="28" height="28">Stint for Keito</span></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Timers</th><td class="tw">Teamwork's own timers. Keep several, and pause and resume them through the day.</td><td class="kt">Keito's own timer. One runs at a time, and starting another takes over from it.</td></tr>
+          <tr><th scope="row">Saving time</th><td class="tw">Log a timer when you're done, or all of them with Log All. Round the time as you log.</td><td class="kt">Stop, and the time is saved. There's nothing left to log.</td></tr>
+          <tr><th scope="row">Picking up again</th><td class="tw">Resume a paused timer, or start a new one from a logged entry.</td><td class="kt">Press play on one of today's entries, and it carries on where it stopped.</td></tr>
+          <tr><th scope="row">Finding work</th><td class="tw">Tasks due today, starred projects, search, or a pasted Teamwork task link.</td><td class="kt">Every project you're assigned to, searched by task, project or client.</td></tr>
+          <tr><th scope="row">Also there</th><td class="tw">Mark a task complete as you log it, and see the tasks assigned to you.</td><td class="kt">Jira tickets shown with their entries, and kept when you start them again.</td></tr>
+          <tr><th scope="row">Signing in</th><td class="tw">Sign in with Teamwork, or use an API token.</td><td class="kt">Your Company ID and an API key from Keito.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="window-title">
+    <div class="wrap two head">
+      <h2 id="window-title">A window for the bigger picture</h2>
+      <p class="lede">See today, this week and this month, your pinned tasks and your projects. The chart sets each day against your target, taken from your working hours in Teamwork or your capacity in Keito.</p>
+    </div>
+    <div class="windows">
+      <picture class="tw"><source media="(prefers-color-scheme: dark)" srcset="assets/window-week.webp"><img src="assets/window-week-light.webp" width="1860" height="1287" loading="lazy" alt="This Week in Stint for Teamwork, with a bar chart of each day's time against the target"></picture>
+      <picture class="kt"><source media="(prefers-color-scheme: dark)" srcset="assets/window-keito-week.webp"><img src="assets/window-keito-week-light.webp" width="1860" height="1287" loading="lazy" alt="This Week in Stint for Keito, with the same chart in teal"></picture>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="same-title">
+    <div class="wrap">
+      <div class="two head">
+        <h2 id="same-title">Quick in both</h2>
+        <p class="lede">Tracking time is easiest when it takes a second. Starting the next task or stopping for lunch is a click or a keystroke away.</p>
+      </div>
+      <div class="same">
+        <div>
+          <h3>Pinned tasks</h3>
+          <p>Pin the work you repeat, and start it from the popover with a number.</p>
+          <ul aria-label="Pinned tasks, sample data">
+            <li><span>Daily standup</span><kbd>⌘1</kbd></li>
+            <li><span>Code review</span><kbd>⌘2</kbd></li>
+            <li><span>Client meetings</span><kbd>⌘3</kbd></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Your menu bar, your way</h3>
+          <p>Choose what shows while a timer runs, in either app.</p>
+          <ul aria-label="Menu bar styles in both apps while a timer runs">
+            <li><span class="tw"><span class="badge"><span class="seg"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></span><span class="time">Hero&nbsp;&nbsp;0:38</span></span></span><span class="kt"><span class="badge"><span class="seg"><svg class="i" aria-hidden="true"><use href="#i-stop"/></svg></span><span class="time">Images&nbsp;&nbsp;1:12</span></span></span><small>Task and time</small></li>
+            <li><span class="tw"><span class="badge"><span class="seg"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></span><span class="time">0:38</span></span></span><span class="kt"><span class="badge"><span class="seg"><svg class="i" aria-hidden="true"><use href="#i-stop"/></svg></span><span class="time">1:12</span></span></span><small>Time</small></li>
+            <li><span class="tw"><span class="badge"><span class="seg"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></span></span></span><span class="kt"><span class="badge"><span class="seg"><svg class="i" aria-hidden="true"><use href="#i-stop"/></svg></span></span></span><small>Icon only</small></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Time as you say it</h3>
+          <p>Correct a timer or an entry by typing it the way you think of it.</p>
+          <ul aria-label="Ways to type a duration">
+            <li><code>1.5h</code><small>1 hour 30 minutes</small></li>
+            <li><code>90m</code><small>1 hour 30 minutes</small></li>
+            <li><code>:45</code><small>45 minutes</small></li>
+          </ul>
+        </div>
+      </div>
+      <div class="more">
+        <div><h3>One shortcut</h3><p>Start and stop from any app with a shortcut you choose.</p></div>
+        <div><h3>Edit as you go</h3><p>Move a running timer to another task, or change its notes and time.</p></div>
+        <div><h3>Idle detection</h3><p>Back from a break? Keep the time you were away, or take it off.</p></div>
+        <div><h3>Gentle reminders</h3><p>A nudge when nothing is running, and when a timer runs too long.</p></div>
       </div>
     </div>
   </section>
 
-  <section class="section alt" aria-labelledby="trust-title">
-    <div class="wrap trust">
-      <figure class="sync">
-        <div class="node"><img src="assets/icon.png" alt="" width="40" height="40"><div><b>Stint</b><small>In your Mac's menu bar</small></div></div>
-        <div class="wire" aria-hidden="true"></div>
-        <div class="node"><span class="glyph"><svg class="i" aria-hidden="true"><use href="#i-cloud"/></svg></span><div><b>Your Teamwork site</b><small>acme.teamwork.com, its own timers</small></div></div>
-        <div class="wire up" aria-hidden="true"></div>
-        <div class="node"><span class="glyph"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg></span><div><b>Teamwork on the web</b><small>Where your team and reports already are</small></div></div>
-        <figcaption>There's no separate service in between: a timer you start on the web shows up in Stint, and one you start in Stint shows up on the web. Your time lands in Teamwork, where your team and your reports already are.</figcaption>
-      </figure>
-      <div>
-        <h2 id="trust-title" class="display">Your time goes to Teamwork. Nowhere else<span class="dot">.</span></h2>
-        <ul class="checks">
-          <li>Your sign-in is stored in the macOS Keychain.</li>
-          <li>Stint talks only to your Teamwork site, and to teamwork.com when you use Sign in with Teamwork.</li>
-          <li>No analytics, no tracking, no ads and no servers of our own. We never see your data.</li>
-          <li>The source code is public on GitHub, so you can check all of this.</li>
-        </ul>
-        <a class="button quiet" href="privacy/">Read the privacy policy</a>
+  <section class="section" aria-labelledby="trust-title">
+    <div class="wrap">
+      <div class="two head">
+        <h2 id="trust-title">Your time goes to Teamwork or Keito. Nowhere else.</h2>
+        <p class="lede">There's no service of ours in between. A timer you start on the web shows up in Stint, and one you start in Stint shows up on the web.</p>
       </div>
+      <div class="two">
+        <div class="field tw route">
+          <div><img src="assets/icon.png" alt="" width="40" height="40"><div><b>Stint for Teamwork</b><small>In your menu bar</small></div></div>
+          <span class="wire" aria-hidden="true"></span>
+          <div><svg class="i" aria-hidden="true"><use href="#i-cloud"/></svg><div><b>Your Teamwork site</b><small>acme.teamwork.com</small></div></div>
+        </div>
+        <div class="field kt route">
+          <div><img src="assets/icon-keito.png" alt="" width="40" height="40"><div><b>Stint for Keito</b><small>In your menu bar</small></div></div>
+          <span class="wire" aria-hidden="true"></span>
+          <div><svg class="i" aria-hidden="true"><use href="#i-cloud"/></svg><div><b>Your Keito workspace</b><small>app.keito.ai</small></div></div>
+        </div>
+      </div>
+      <ul class="checks two">
+        <li>Your sign-in stays in the macOS Keychain, each app's apart.</li>
+        <li>No analytics, tracking or ads, as the <a href="privacy/">privacy policy</a> spells out.</li>
+        <li>Each app talks to its own service, and to GitHub for its updates.</li>
+        <li>The <a href="https://github.com/doxigo/stint">source code is public</a>, so you can check it yourself.</li>
+      </ul>
     </div>
   </section>
 
   <section class="section" id="download" aria-labelledby="get-title">
-    <div class="wrap get">
-      <div class="panel featured">
-        <h2 id="get-title">Get Stint</h2>
-        <a class="button light big" href="https://github.com/doxigo/stint/releases/latest/download/Stint.dmg"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download Stint.dmg</a>
-        <p class="small">The latest release from GitHub. <a href="https://github.com/doxigo/stint/releases/latest">Release notes</a></p>
-        <h3 class="label">Requirements</h3>
-        <ul class="checks">
-          <li>macOS 26 or later</li>
-          <li>A Mac with Apple silicon</li>
-          <li>A Teamwork.com account</li>
-        </ul>
-        <p class="small">Current builds aren't notarized by Apple yet, so macOS asks you to approve Stint the first time you open it. <a href="help/#unsigned">Here's how.</a></p>
+    <div class="wrap">
+      <div class="two head">
+        <h2 id="get-title">Up and running in a minute</h2>
+        <p class="lede">Both apps are free, and need macOS 26 or later on a Mac with Apple silicon.</p>
       </div>
-      <div class="panel">
-        <h2>Up and running in a minute</h2>
-        <ol class="steps">
-          <li><span>Open <code>Stint.dmg</code> and drag Stint into Applications.</span></li>
-          <li><span>Open Stint, choose <strong>Sign In</strong>, then <strong>Sign in with Teamwork</strong>. An API token works too, under Advanced.</span></li>
-          <li><span>Click the timer in the menu bar and start your first timer.</span></li>
-        </ol>
-        <a class="button quiet" href="help/">Read the help</a>
+      <div class="two">
+        <div class="field get tw">
+          <h3><img src="assets/icon.png" alt="" width="44" height="44">Stint for Teamwork</h3>
+          <ol class="steps">
+            <li><span>Open <code>Stint.dmg</code> and drag Stint into Applications.</span></li>
+            <li><span>Open Stint, choose <strong>Sign In</strong>, then <strong>Sign in with Teamwork</strong>. An API token works too, under Advanced.</span></li>
+            <li><span>Click the timer in the menu bar to start tracking.</span></li>
+          </ol>
+          <div class="row-end"><a class="button own" href="https://github.com/doxigo/stint/releases/latest/download/Stint.dmg"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Teamwork</a><a class="small" href="https://github.com/doxigo/stint/releases/latest">Release notes</a></div>
+        </div>
+        <div class="field get kt">
+          <h3><img src="assets/icon-keito.png" alt="" width="44" height="44">Stint for Keito</h3>
+          <ol class="steps">
+            <li><span>Open <code>Stint-for-Keito.dmg</code> and drag the app into Applications.</span></li>
+            <li><span>Open it, choose <strong>Sign In</strong>, and paste your Company ID and an API key from <a href="https://app.keito.ai/settings/developers">Keito's API &amp; Developers page</a>.</span></li>
+            <li><span>Click the timer in the menu bar to start tracking.</span></li>
+          </ol>
+          <div class="row-end"><a class="button own" href="https://github.com/doxigo/stint/releases/download/keito-v0.6.7/Stint-for-Keito.dmg"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download for Keito</a><a class="small" href="https://github.com/doxigo/stint/releases?q=keito">Release notes</a></div>
+        </div>
+      </div>
+      <div class="after">
+        <p class="small">Current builds aren't notarized by Apple yet, so macOS asks you to approve an app the first time you open it. <a href="help/#unsigned">Here's how</a>.</p>
+        <a class="button line" href="help/">Read the help</a>
       </div>
     </div>
   </section>
@@ -274,14 +314,14 @@
 <footer class="site-footer">
   <div class="wrap">
     <div class="foot-grid">
-      <div class="foot-brand">
-        <a class="brand" href="./"><img src="assets/icon.png" alt="" width="30" height="30">Stint for Teamwork</a>
-        <p>A native macOS menu bar timer for Teamwork.com.</p>
+      <div>
+        <a class="brand" href="./"><img src="assets/icon.png" alt="" width="30" height="30"><img src="assets/icon-keito.png" alt="" width="30" height="30">Stint</a>
+        <p>Native Mac menu bar timers for Teamwork.com and Keito.</p>
       </div>
       <nav aria-labelledby="f-app"><h2 id="f-app">Stint</h2><ul>
-        <li><a href="https://github.com/doxigo/stint/releases/latest/download/Stint.dmg">Download</a></li>
-        <li><a href="https://github.com/doxigo/stint/releases/latest">Release notes</a></li>
+        <li><a href="#download">Download</a></li>
         <li><a href="help/">Help</a></li>
+        <li><a href="https://github.com/doxigo/stint/releases">All releases</a></li>
       </ul></nav>
       <nav aria-labelledby="f-legal"><h2 id="f-legal">Legal</h2><ul>
         <li><a href="privacy/">Privacy</a></li>
@@ -293,7 +333,7 @@
       </ul></nav>
     </div>
     <div class="foot-legal">
-      <p>An independent project, not made or endorsed by Teamwork.com. “Teamwork” and “Teamwork.com” are trademarks of their owner, used here only to say what Stint works with.</p>
+      <p>An independent project, not made or endorsed by Teamwork.com or Keito. “Teamwork”, “Teamwork.com” and “Keito” belong to their owners, and are used here only to say what Stint works with.</p>
       <p>© 2026 Sohail Lajevardi</p>
     </div>
   </div>

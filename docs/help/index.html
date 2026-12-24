@@ -3,40 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Help · Stint for Teamwork.com</title>
-<meta name="description" content="How to install Stint, sign in to Teamwork.com, track and log time from the macOS menu bar, and fix common problems.">
+<title>Help · Stint for Teamwork.com and Keito</title>
+<meta name="description" content="How to install Stint for Teamwork or Stint for Keito, sign in, start timers, save and edit your time, and fix common problems.">
 <link rel="canonical" href="https://doxigo.github.io/stint/help/">
-<meta name="theme-color" content="#13122e">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131220" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../assets/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="../assets/icon.png">
 <link rel="preload" href="../assets/work-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/site.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l12-7.2a1 1 0 0 0 0-1.72l-12-7.2A1 1 0 0 0 7 4.8Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.2"/><rect x="14" y="4" width="5" height="16" rx="1.2"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.6"/></symbol>
+  <symbol id="i-stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4M9.5 3h5M12 3v3M18 6.8l1.4-1.4"/></symbol>
+</svg>
+
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap bar">
-    <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="30" height="30">Stint</a>
+    <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="30" height="30"><img src="../assets/icon-keito.png" alt="" width="30" height="30">Stint</a>
     <nav aria-label="Site">
       <a href="./" aria-current="page">Help</a>
       <a href="../privacy/">Privacy</a>
       <a href="../terms/">Terms</a>
       <a href="https://github.com/doxigo/stint">GitHub</a>
     </nav>
-    <a class="button light get-pill" href="https://github.com/doxigo/stint/releases/latest/download/Stint.dmg"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Download</a>
+    <a class="button slim" href="../#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download</a>
   </div>
 </header>
 
 <main id="main">
-  <div class="page-head">
-    <div class="wrap">
-      <h1>Stint help<span class="dot">.</span></h1>
-      <p>Everything you need to install Stint, connect it to Teamwork.com, and track and log your time from the menu bar.</p>
-    </div>
-  </div>
+<div class="page-head"><div class="wrap">
+    <h1>Stint help</h1>
+    <p class="lede">Everything you need to install Stint, connect it to Teamwork.com or Keito, and track your time from the menu bar. What differs between the two apps has its app's color.</p>
+  </div></div>
 
   <div class="wrap doc">
-    <nav class="toc" aria-labelledby="toc-title">
+    <div class="side">
+      <div class="pick" role="radiogroup" aria-label="Show help for">
+        <label class="both"><input type="radio" name="app" checked><span>Both</span></label>
+        <label class="tw"><input type="radio" name="app" id="show-tw"><span>Teamwork</span></label>
+        <label class="kt"><input type="radio" name="app" id="show-kt"><span>Keito</span></label>
+      </div>
+      <nav aria-labelledby="toc-title">
       <h2 id="toc-title">On this page</h2>
       <ol>
         <li><a href="#install">Install</a></li>
@@ -45,7 +58,7 @@
         <li><a href="#popover">The popover</a></li>
         <li><a href="#timers">Start a timer</a></li>
         <li><a href="#pinned">Pinned tasks</a></li>
-        <li><a href="#logging">Log time</a></li>
+        <li><a href="#logging">Save your time</a></li>
         <li><a href="#editing">Edit tracked time</a></li>
         <li><a href="#idle">Idle detection</a></li>
         <li><a href="#reminders">Reminders</a></li>
@@ -55,309 +68,384 @@
         <li><a href="#troubleshooting">Troubleshooting</a></li>
         <li><a href="#contact">Get help</a></li>
       </ol>
-    </nav>
+      </nav>
+    </div>
 
     <article class="prose">
-      <section>
-        <h2 id="install">Install</h2>
-        <p>Stint needs macOS 26 or later on a Mac with Apple silicon, and a Teamwork.com account.</p>
-        <ol>
-          <li>Download <a href="https://github.com/doxigo/stint/releases/latest/download/Stint.dmg"><code>Stint.dmg</code></a> from the latest release on GitHub.</li>
-          <li>Open the disk image and drag <strong>Stint</strong> onto the <strong>Applications</strong> folder.</li>
-          <li>Open Stint from your Applications folder. The first time, macOS asks you to approve it. See <a href="#unsigned">Open Stint the first time</a>.</li>
-        </ol>
-        <p>Stint lives in the menu bar. It appears in the Dock only while its main window is open.</p>
+<section>
+<h2 id="install">Install</h2>
+<p>Both apps need macOS 26 or later on a Mac with Apple silicon. Stint for Teamwork needs a Teamwork.com account, and Stint for Keito a Keito workspace.</p>
+<ol>
+<li>Download the app you need from <a href="../#download">the front page</a>: <code>Stint.dmg</code> for Teamwork, <code>Stint-for-Keito.dmg</code> for Keito.</li>
+<li>Open the disk image and drag the app onto the <strong>Applications</strong> folder.</li>
+<li>Open it from your Applications folder. The first time, macOS asks you to approve it. See <a href="#unsigned">Open an app the first time</a>.</li>
+</ol>
+<p>In Applications, the Teamwork app is called <strong>Stint</strong> and the Keito app <strong>Stint for Keito</strong>. They live in the menu bar, and appear in the Dock only while their main window is open.</p>
 
-        <h3 id="unsigned">Open Stint the first time</h3>
-        <p>Current builds of Stint aren't signed with an Apple Developer ID or notarized by Apple yet, so macOS blocks the first launch. To open it:</p>
-        <ol>
-          <li>Open Stint. When macOS says it can't verify the app, click <strong>Done</strong>.</li>
-          <li>Choose Apple menu  › <strong>System Settings</strong>, then click <strong>Privacy &amp; Security</strong> in the sidebar.</li>
-          <li>Scroll down to <strong>Security</strong>, find the message about Stint, and click <strong>Open Anyway</strong>. The button is there for about an hour after you tried to open the app.</li>
-          <li>Enter your login password, then confirm that you want to open Stint.</li>
-        </ol>
-        <p>From then on, Stint opens like any other app. If you prefer Terminal, this removes the download quarantine instead:</p>
-        <pre><code>xattr -dr com.apple.quarantine "/Applications/Stint.app"</code></pre>
-        <div class="note"><p>Only do this for a copy you downloaded from <a href="https://github.com/doxigo/stint/releases">Stint's releases on GitHub</a>.</p></div>
+<h3 id="both">Use both</h3>
+<p>The two are separate apps, each with its own sign-in, settings, pinned tasks and menu bar item, so you can run them at the same time. A timer in one doesn't stop a timer in the other. If you set a <a href="#settings">shortcut that works from any app</a>, choose a different one in each.</p>
 
-        <h3 id="update">Update</h3>
-        <p>Stint keeps itself up to date. Every few hours it checks <a href="https://github.com/doxigo/stint/releases">its releases on GitHub</a>, installs a new version in the background, and restarts into it once you're away from your Mac with no timer running. Your sign-in, settings and pinned tasks are kept.</p>
-        <p>To check now, or to turn this off, open Settings and go to <strong>Updates</strong>. With <strong>Install updates automatically</strong> off, Stint only checks when you click <strong>Check Now</strong>.</p>
-        <p>Stint 0.5.4 and earlier can't update themselves: quit Stint, download the latest <code>Stint.dmg</code>, and drag Stint onto Applications again to replace the old copy.</p>
-        <p>After an update, macOS may ask for your login password once so Stint can read its saved sign-in. See <a href="#keychain">macOS asks for your password after an update</a>.</p>
+<h3 id="unsigned">Open an app the first time</h3>
+<p>Current builds aren't signed with an Apple Developer ID or notarized by Apple yet, so macOS blocks the first launch. To open one:</p>
+<ol>
+<li>Open the app. When macOS says it can't verify it, click <strong>Done</strong>.</li>
+<li>Choose Apple menu&nbsp;› <strong>System Settings</strong>, then click <strong>Privacy &amp; Security</strong> in the sidebar.</li>
+<li>Scroll down to <strong>Security</strong>, find the message about the app, and click <strong>Open Anyway</strong>. The button is there for about an hour after you tried to open it.</li>
+<li>Enter your login password, then confirm that you want to open the app.</li>
+</ol>
+<p>From then on it opens like any other app. If you prefer Terminal, this removes the download quarantine instead. Only do it for a copy you downloaded from <a href="https://github.com/doxigo/stint/releases">Stint's releases on GitHub</a>.</p>
+<div class="only tw">
+<p class="name"><img src="../assets/icon.png" alt="" width="26" height="26">Stint for Teamwork</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Stint.app"</code></pre>
+</div>
+<div class="only kt">
+<p class="name"><img src="../assets/icon-keito.png" alt="" width="26" height="26">Stint for Keito</p>
+<pre><code>xattr -dr com.apple.quarantine "/Applications/Stint for Keito.app"</code></pre>
+</div>
 
-        <h3 id="uninstall">Uninstall</h3>
-        <p>Quit Stint, then drag it from Applications to the Trash. To remove its saved sign-in, settings and files too, follow <a href="../privacy/#delete">Delete your data</a> in the privacy policy. Time you logged stays in Teamwork.</p>
-      </section>
+<h3 id="update">Update</h3>
+<p>Each app keeps itself up to date. Every few hours it checks <a href="https://github.com/doxigo/stint/releases">its releases on GitHub</a>, installs a new version in the background, and restarts into it once you're away from your Mac with no timer running. Your sign-in, settings and pinned tasks are kept.</p>
+<p>To check now, or to turn this off, open Settings and go to <strong>Updates</strong>. With <strong>Install updates automatically</strong> off, the app only checks when you click <strong>Check Now</strong>.</p>
+<p>After an update, macOS may ask for your login password once so the app can read its saved sign-in. See <a href="#keychain">macOS asks for your password after an update</a>.</p>
+<p class="tw">Stint 0.5.4 and earlier can't update themselves. Quit Stint, download the latest <code>Stint.dmg</code>, and drag Stint onto Applications again to replace the old copy.</p>
 
-      <section>
-        <h2 id="sign-in">Sign in</h2>
-        <p>Open Stint's window (click <strong>Open Window</strong> in the popover, or press <kbd>⌘0</kbd>), then click <strong>Sign In</strong> at the bottom of the sidebar. Click <strong>Sign in with Teamwork</strong>, or open <strong>Advanced</strong> to use an API token or your own Teamwork app.</p>
+<h3 id="uninstall">Uninstall</h3>
+<p>Quit the app, then drag it from Applications to the Trash. To remove its saved sign-in, settings and files too, follow <a href="../privacy/#delete">Delete your data</a> in the privacy policy. Time you logged stays in Teamwork or Keito.</p>
+</section>
 
-        <h3 id="teamwork">Sign in with Teamwork</h3>
-        <ol>
-          <li>Click <strong>Sign in with Teamwork</strong>. macOS asks to let Stint use <code>teamwork.com</code> to sign in; click <strong>Continue</strong>. Teamwork's login page opens in a sign-in sheet that uses your browser's Teamwork session, so if you're already signed in on the web, approving is one click.</li>
-          <li>Otherwise sign in as you do on the web: password, Google, or your company's single sign-on.</li>
-          <li>Once Teamwork lets Stint in, the sheet closes by itself and Stint finishes signing in.</li>
-        </ol>
-        <p>To stop, click <strong>Cancel</strong> in the sheet or in Stint. Stint stays signed in until you sign out.</p>
-        <p>If your copy of Stint opens Teamwork's login in a Stint window instead, sign in there; the window closes by itself. Copies without <strong>Sign in with Teamwork</strong>, such as ones you build yourself, offer the two options below.</p>
+<section>
+<h2 id="sign-in">Sign in</h2>
+<p>Open the app's window (press <kbd>⌘0</kbd> with the popover open), then click <strong>Sign In</strong> at the bottom of the sidebar. You stay signed in until you sign out.</p>
+<div class="only tw">
+<h3 class="name"><img src="../assets/icon.png" alt="" width="26" height="26">Stint for Teamwork</h3>
+<p>Click <strong>Sign in with Teamwork</strong>, or open <strong>Advanced</strong> to use an API token or your own Teamwork app. Copies without <strong>Sign in with Teamwork</strong>, such as ones you build yourself, offer only the last two.</p>
+<h4 id="teamwork">Sign in with Teamwork</h4>
+<ol>
+<li>Click <strong>Sign in with Teamwork</strong>. If macOS asks to let Stint use <code>teamwork.com</code> to sign in, click <strong>Continue</strong>. Teamwork's login page opens in a sign-in sheet that uses your browser's Teamwork session, so approving can be one click.</li>
+<li>Otherwise, sign in as you do on the web: password, Google, or your company's single sign-on.</li>
+<li>Once Teamwork lets Stint in, the sheet closes by itself.</li>
+</ol>
+<p>In some copies, Teamwork's login opens in a Stint window instead of a sheet. Sign in there; it closes by itself too. To stop, click <strong>Cancel</strong>.</p>
+<h4 id="api-token">API token</h4>
+<ol>
+<li>In Teamwork, open your profile and choose <strong>Edit My Details</strong>, then <strong>API &amp; Mobile</strong>. Copy your API token.</li>
+<li>In Stint, choose <strong>API Token</strong>.</li>
+<li>Enter your Teamwork site, for example <code>acme.teamwork.com</code>. You can also paste any address from your site.</li>
+<li>Paste the token and click <strong>Sign In</strong>.</li>
+</ol>
+<p>Your API token acts as you in Teamwork, so treat it like a password. Stint keeps it in your macOS Keychain.</p>
+<h4 id="oauth">Your own Teamwork app</h4>
+<p>This signs you in through your browser, with an app you register for your Teamwork site.</p>
+<ol>
+<li>Open your site's Developer Portal at <code>https://<var>your-site</var>/developer</code> and create an app.</li>
+<li>Add <code>http://localhost:8123</code> as a redirect URL. You can use another port, as long as the Redirect URI in Stint is the same. <code>stint://oauth/callback</code> works too.</li>
+<li>Copy the client ID and client secret from the app's Credentials tab.</li>
+<li>In Stint, choose <strong>Your Own App</strong>, paste the client ID and secret, and click <strong>Sign In with Your App…</strong></li>
+<li>Your browser opens Teamwork's sign-in page. Sign in and approve the app, then return to Stint.</li>
+</ol>
+<p>Stint waits up to five minutes for the browser. The client secret is kept in your Keychain, so you don't need to enter it again.</p>
+</div>
+<div class="only kt">
+<h3 class="name"><img src="../assets/icon-keito.png" alt="" width="26" height="26">Stint for Keito</h3>
+<p>Stint for Keito signs in with your workspace's Company ID and an API key that you create in Keito.</p>
+<h4 id="keito">Company ID and API key</h4>
+<ol>
+<li>Open <a href="https://app.keito.ai/settings/developers">API &amp; Developers</a> in Keito's settings, and copy the <strong>Company ID</strong>.</li>
+<li>Create an API key with <strong>All permitted operations</strong>. A read-only key can't start timers. You'll find it under <strong>Personal API keys</strong>, or, for owners and administrators, under <strong>Integration keys</strong>, where you choose yourself.</li>
+<li>Copy the key right away: Keito shows it once.</li>
+<li>In Stint for Keito, paste both and click <strong>Sign In</strong>.</li>
+</ol>
+<p>The key acts as you in Keito, so treat it like a password. Stint keeps it in your macOS Keychain.</p>
+<h4 id="jira">Link your Jira tickets</h4>
+<p>If you start timers from Keito's panel in Jira, enter your <strong>Jira site</strong>, for example <code>acme.atlassian.net</code>, on the Account page. Keito doesn't pass on the tickets' address, so Stint needs it to link them.</p>
+</div>
 
-        <h3 id="api-token">API token (quickest)</h3>
-        <ol>
-          <li>In Teamwork, open your profile and choose <strong>Edit My Details</strong>, then <strong>API &amp; Mobile</strong>. Copy your API token.</li>
-          <li>In Stint, choose <strong>API Token</strong> (under <strong>Advanced</strong>, if you see it).</li>
-          <li>Enter your Teamwork site, for example <code>acme.teamwork.com</code>. You can also paste any address from your site.</li>
-          <li>Paste the token and click <strong>Sign In</strong>.</li>
-        </ol>
-        <p>Your API token acts as you in Teamwork, so treat it like a password. Stint keeps it in your macOS Keychain.</p>
+<h3 id="sign-out">Sign out</h3>
+<p>Click your name at the bottom of the window's sidebar to open <strong>Account</strong>, then click <strong>Sign Out</strong>. This removes your sign-in from the Keychain. Pinned tasks and recent items stay on your Mac, ready for the next time you sign in to the same account. Each account keeps its own.</p>
+</section>
 
-        <h3 id="oauth">Your own Teamwork app</h3>
-        <p>This signs you in through your browser with an app you register for your Teamwork site:</p>
-        <ol>
-          <li>Open your site's Developer Portal at <code>https://<var>your-site</var>/developer</code> and create an app.</li>
-          <li>Add <code>http://localhost:8123</code> as a redirect URL. You can use another port, as long as the Redirect URI in Stint is the same. <code>stint://oauth/callback</code> works too.</li>
-          <li>Copy the client ID and client secret from the app's Credentials tab.</li>
-          <li>In Stint, choose <strong>Your Own App</strong> (under <strong>Advanced</strong>, if you see it), paste the client ID and secret, and click <strong>Sign In with Your App…</strong></li>
-          <li>Your browser opens Teamwork's sign-in page. Sign in and approve the app, then return to Stint.</li>
-        </ol>
-        <p>Stint waits up to five minutes for the browser. Click <strong>Cancel</strong> to stop waiting. The client secret is kept in your Keychain, so you don't need to enter it again.</p>
+<section>
+<h2 id="menu-bar">The menu bar</h2>
+<p>Each app adds one item to the menu bar. Click it to open the <a href="#popover">popover</a>.</p>
+<div class="figures">
+<figure class="tw"><div class="states"><span><span class="badge"><span class="seg"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></span><span class="time">0:38</span></span></span><span><span class="badge is-paused"><span class="seg"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></span><span class="time">0:38</span></span></span></div><figcaption>Stint for Teamwork, running and paused.</figcaption></figure>
+<figure class="kt"><div class="states"><span><span class="badge"><span class="seg"><svg class="i" aria-hidden="true"><use href="#i-stop"/></svg></span><span class="time">1:12</span></span></span><span><span class="badge is-paused"><span class="seg"><svg class="i" aria-hidden="true"><use href="#i-stopwatch"/></svg></span></span></span></div><figcaption>Stint for Keito, running and stopped.</figcaption></figure>
+</div>
+<p>Choose how it looks in Settings, under <strong>Menu Bar&nbsp;› Show</strong>:</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Style</th><th scope="col">What you see while a timer runs</th></tr></thead>
+<tbody>
+<tr><td>Time</td><td>The running time. This is the default.</td></tr>
+<tr><td>Task and time</td><td>The task's name and the running time.</td></tr>
+<tr><td>Icon only</td><td>Just the symbol.</td></tr>
+</tbody>
+</table></div>
+<p>Turn on <strong>Show seconds</strong> for a ticking clock. <strong>Highlight while running</strong> colors the item while a timer runs, as in the pictures.</p>
+</section>
 
-        <h3 id="sign-out">Sign out</h3>
-        <p>In Settings, choose <strong>Account</strong>, then <strong>Sign Out</strong>. This removes your sign-in from the Keychain. Pinned tasks and recent items stay on your Mac, ready for the next time you sign in to the same account. Each Teamwork site and user keeps its own.</p>
-      </section>
+<section>
+<h2 id="popover">The popover</h2>
+<p>The popover shows one day at a time, starting with today.</p>
+<div class="figures">
+<figure class="tw"><picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/popover-dark.png"><img src="../screenshots/popover-light.png" width="1000" height="1349" loading="lazy" alt="Stint for Teamwork's popover: the date and 2:03 of 7:30, a week strip, a running and a paused timer, and two logged entries"></picture><figcaption>Your timers, then what you've logged.</figcaption></figure>
+<figure class="kt"><picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/keito-popover-dark.png"><img src="../screenshots/keito-popover-light.png" width="1000" height="1103" loading="lazy" alt="Stint for Keito's popover: the running timer on a card with a Stop button, the week as bars, and the day's entries on one line each"></picture><figcaption>What's running, your week, and the day's entries.</figcaption></figure>
+</div>
+<ul>
+<li>Click a day in the week, or press <kbd>←</kbd> <kbd>→</kbd>, to move between days. <kbd>⌘T</kbd> returns to today.</li>
+<li>Right-click a timer or entry for more actions, such as editing, pinning and deleting.</li>
+<li>The pin shows your <a href="#pinned">pinned tasks</a>. The chart shows today, yesterday, this week and this month, with progress toward your target.</li>
+</ul>
+<div class="only tw">
+<p class="name"><img src="../assets/icon.png" alt="" width="26" height="26">Stint for Teamwork</p>
+<ul>
+<li><strong>Header:</strong> the date, and the time you've tracked today against your working-day target.</li>
+<li><strong>Week strip:</strong> each day's total. A pink dot marks the day your running timer counts on.</li>
+<li><strong>Timers:</strong> your Teamwork timers. Point to one to show its <strong>Edit</strong> and <strong>Log</strong> buttons.</li>
+<li><strong>Logged:</strong> that day's time entries. <strong>Start</strong> begins a new timer on the same task.</li>
+<li><strong>Log All</strong> logs every timer to Teamwork. It reads <strong>Log Timer</strong> when there's only one.</li>
+<li><strong>Open Window</strong> opens the <a href="#window">main window</a>. Its arrow has <strong>Open Teamwork in Browser</strong>, <strong>Settings…</strong> and <strong>Quit Stint</strong>.</li>
+</ul>
+<p>Click a task's title to open it in Teamwork. You can also drop a Teamwork task link from your browser onto the popover to start a timer on that task.</p>
+</div>
+<div class="only kt">
+<p class="name"><img src="../assets/icon-keito.png" alt="" width="26" height="26">Stint for Keito</p>
+<ul>
+<li><strong>The card:</strong> what's running, with its time and a <strong>Stop</strong> button. Once you stop, it stays with a play button, so you can carry on.</li>
+<li><strong>Today:</strong> click it to choose another day from a calendar. Next to it is the day's time against your target.</li>
+<li><strong>The week:</strong> a bar for each day, filled as it nears its target.</li>
+<li><strong>Entries:</strong> one line each. The play button starts the work again, and the pencil edits the entry.</li>
+<li><strong>…</strong> has <strong>Open Window</strong>, <strong>Open Keito in Browser</strong>, <strong>Settings…</strong> and <strong>Quit Stint for Keito</strong>.</li>
+</ul>
+<p>Prefer the look of the Teamwork app? Choose <strong>Classic</strong> in Settings, under <strong>Look</strong>. This help describes the standard one, <strong>Quiet</strong>.</p>
+</div>
+</section>
 
-      <section>
-        <h2 id="menu-bar">The menu bar</h2>
-        <p>Stint adds a timer to the menu bar. Click it to open the <a href="#popover">popover</a>. Choose how it looks in Settings, under <strong>Menu Bar › Show</strong>:</p>
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th scope="col">Style</th><th scope="col">What you see while a timer runs</th></tr></thead>
-            <tbody>
-              <tr><td>Time</td><td>The running time. This is the default.</td></tr>
-              <tr><td>Task and time</td><td>The task's name and the running time.</td></tr>
-              <tr><td>Icon only</td><td>Just a pause or play symbol.</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <figure>
-          <img src="../screenshots/menubar-badge.png" width="400" height="132" loading="lazy" alt="The menu bar while a timer runs, showing a pause symbol and 0:38">
-          <figcaption>With <strong>Highlight while running</strong> on, every style turns into this pill while a timer runs.</figcaption>
-        </figure>
-        <p>Turn on <strong>Show seconds</strong> for a ticking clock, and <strong>Highlight while running</strong> to color the menu bar item while a timer runs.</p>
-      </section>
+<section>
+<h2 id="timers">Start a timer</h2>
+<p>Click the plus button in the popover or press <kbd>⌘N</kbd>. Your pinned tasks, recent work and projects come first; type to search everything else. Choose a project to see its tasks.</p>
+<p>Stint uses the service's own timers, so they're the same ones you see on the web. A timer you start there shows up in Stint within about 15 seconds; press <kbd>⌘R</kbd> to refresh right away.</p>
+<div class="only tw">
+<p class="name"><img src="../assets/icon.png" alt="" width="26" height="26">Stint for Teamwork</p>
+<ul>
+<li>Tasks due today are in the list too. You can also paste a Teamwork task link.</li>
+<li>To track time without a task, right-click a project and choose <strong>Start Timer on Project</strong>.</li>
+<li>Starting a timer pauses the one that's running. <kbd>⌘↩</kbd> pauses the running timer, or resumes the last one.</li>
+</ul>
+</div>
+<div class="only kt">
+<p class="name"><img src="../assets/icon-keito.png" alt="" width="26" height="26">Stint for Keito</p>
+<ul>
+<li>You'll find every project you're assigned to. Search looks at tasks, projects and clients.</li>
+<li>Keito tracks time on tasks, so choose a task rather than a whole project.</li>
+<li>One timer runs at a time. Starting another stops the first and saves its time. <kbd>⌘↩</kbd> stops the running timer, or resumes the last one.</li>
+<li>The play button on one of today's entries carries on with that entry. On an older one it starts a new timer for today, and asks first.</li>
+</ul>
+</div>
+<p>To start and stop from any app, set a shortcut in <a href="#settings">Settings</a>.</p>
+</section>
 
-      <section>
-        <h2 id="popover">The popover</h2>
-        <p>The popover shows one day at a time, starting with today.</p>
-        <figure>
-          <img src="../screenshots/popover-light.png" width="1000" height="1349" loading="lazy" alt="The popover: a header with the date and 2:03 of 7:30 logged, a week strip, a running timer with Pause, Edit and Log buttons, a paused timer, and two logged entries" style="max-width: min(100%, 420px)">
-        </figure>
-        <ul>
-          <li><strong>Header:</strong> the date, and the time you've logged today against your working-day target.</li>
-          <li><strong>Week strip:</strong> each day's total. A pink dot marks the day your running timer counts on. Click a day, or press <kbd>←</kbd> and <kbd>→</kbd>, to move between days. <kbd>⌘T</kbd> returns to today.</li>
-          <li><strong>Timers:</strong> your Teamwork timers. The running one has a pink dot. Point to a timer to show its <strong>Edit</strong> and <strong>Log</strong> buttons.</li>
-          <li><strong>Logged:</strong> the time entries for that day. <strong>Start</strong> begins a new timer on the same task.</li>
-          <li>Click a task's title to open it in Teamwork. Right-click a timer or entry for more actions.</li>
-        </ul>
-        <p>The buttons along the bottom:</p>
-        <ul>
-          <li><strong>+</strong> starts a <a href="#timers">new timer</a> (<kbd>⌘N</kbd>).</li>
-          <li><strong>Pinned</strong> shows your <a href="#pinned">pinned tasks</a> and tasks due today.</li>
-          <li><strong>Time Summary</strong> shows today, yesterday, this week and this month, with progress toward your target.</li>
-          <li><strong>Log All</strong> logs every timer to Teamwork. It reads <strong>Log Timer</strong> when there's only one.</li>
-          <li><strong>Open Window</strong> opens the <a href="#window">main window</a> (<kbd>⌘0</kbd>). Its arrow has <strong>Open Teamwork in Browser</strong>, <strong>Settings…</strong> and <strong>Quit Stint</strong>.</li>
-        </ul>
-        <p>You can also drop a Teamwork task link from your browser onto the popover to start a timer on that task.</p>
-      </section>
+<section>
+<h2 id="pinned">Pinned tasks</h2>
+<p>Pin the work you come back to, so it's one click away. Right-click a task, timer or logged entry and choose <strong>Pin</strong>. <span class="tw">In Stint for Teamwork you can pin projects too.</span></p>
+<ul>
+<li>With the popover open, press <kbd>⌘1</kbd> to <kbd>⌘9</kbd> to start your first nine pinned tasks.</li>
+<li>Click the pin in the popover to see them all, or open <strong>Pinned</strong> in the main window. Type to search them. In the popover, <kbd>Return</kbd> starts the first match.</li>
+<li>Drag them to change their order, and which number each one gets.</li>
+<li>Click <strong>Log</strong> on a pinned task to add time to it without running a timer. Pick the duration and date, and add notes.</li>
+</ul>
+</section>
 
-      <section>
-        <h2 id="timers">Start a timer</h2>
-        <p>Click <strong>+</strong> in the popover or press <kbd>⌘N</kbd>. Your pinned tasks, tasks due today, recent work and starred projects come first.</p>
-        <ul>
-          <li>Type to search your tasks and projects, or paste a Teamwork task link.</li>
-          <li>Choose a project to see its tasks, or right-click it and choose <strong>Start Timer on Project</strong> to track time without a task.</li>
-        </ul>
-        <p>Stint uses Teamwork's own timers, so they're the same timers you see in Teamwork on the web. Starting a timer pauses the one that's running. A timer you start on the web shows up in Stint within about 15 seconds; press <kbd>⌘R</kbd> to refresh right away.</p>
-        <p>Press <kbd>⌘↩</kbd> to pause the running timer, or resume the last one. To do this from any app, set a shortcut in <a href="#settings">Settings</a>.</p>
-      </section>
+<section>
+<h2 id="logging">Save your time</h2>
+<p>This is where the two apps differ most, because Teamwork and Keito do.</p>
+<div class="only tw">
+<p class="name"><img src="../assets/icon.png" alt="" width="26" height="26">Stint for Teamwork</p>
+<p>A timer waits, running or paused, until you log it. Logging turns it into a time entry in Teamwork, then removes the timer.</p>
+<ol>
+<li>Point to a timer and click <strong>Log</strong>, or right-click it and choose <strong>Log…</strong></li>
+<li>Check the duration. It starts at the tracked time, rounded if you've turned on rounding.</li>
+<li>Add or edit notes, and set <strong>Billable</strong>. For a task, you can also turn on <strong>Mark task complete</strong>.</li>
+<li>Click <strong>Log</strong>.</li>
+</ol>
+<p>To log several timers at once, click <strong>Log All</strong>. Choose which ones to include, and adjust each one's duration and billable setting before you log.</p>
+<p>Teamwork logs whole minutes, so seconds are left off, and each entry must be at least one minute. To round to 5, 6, 10, 15, 30 or 60 minutes, choose <strong>Round up</strong>, <strong>Round down</strong> or <strong>Round to nearest</strong> in Settings, under <strong>Time Logs</strong>. Rounding never takes a duration down to zero, and you can still edit the result.</p>
+<p>If your connection drops while logging, Stint can't always tell whether Teamwork saved the entry. Rather than risk a duplicate, it asks you to check Teamwork first. Then choose <strong>Entry exists. Remove timer</strong>, or <strong>No entry exists. Allow retry</strong>.</p>
+</div>
+<div class="only kt">
+<p class="name"><img src="../assets/icon-keito.png" alt="" width="26" height="26">Stint for Keito</p>
+<p>A timer is already one of the day's entries. Click <strong>Stop</strong>, and its time is saved in Keito, with nothing left to log. A line at the bottom of the popover confirms what was logged.</p>
+<p>To carry on, press the play button on the card or on the entry. The time adds up on the same entry.</p>
+<p>An entry that belongs to a ticket, such as one started from Keito's panel in Jira, shows the ticket and links to it. It keeps the link when you start it again. See <a href="#jira">Link your Jira tickets</a>.</p>
+</div>
+</section>
 
-      <section>
-        <h2 id="pinned">Pinned tasks</h2>
-        <p>Pin the work you come back to, so it's one click away. Right-click any task, project, timer or logged entry and choose <strong>Pin</strong>.</p>
-        <ul>
-          <li>With the popover open, press <kbd>⌘1</kbd> to <kbd>⌘9</kbd> to start your first nine pinned tasks.</li>
-          <li>Click <strong>Pinned</strong> in the popover to see them all, or open <strong>Pinned</strong> in the main window. Type to search them; in the popover, <kbd>Return</kbd> starts the first match. Drag them in either place to change their order, and which <kbd>⌘</kbd> number each one gets.</li>
-          <li>Click <strong>Log</strong> on a pinned task to log time to it directly, without running a timer. Pick the duration and date, add notes, and choose whether it's billable.</li>
-        </ul>
-      </section>
+<section>
+<h2 id="editing">Edit tracked time</h2>
+<p>Durations take what you'd naturally type: <code>1:30</code>, <code>1.5h</code>, <code>90m</code> or <code>:45</code>.</p>
+<h3>Timers</h3>
+<p>Point to a timer and click its <strong>Edit</strong> button, or right-click it and choose <strong>Edit Task or Notes…</strong></p>
+<ul>
+<li><strong>Change…</strong> moves the timer to another task. Its tracked time moves with it.</li>
+<li><strong>Tracked</strong> sets the timer's time, from 0:00 to 24:00. A running timer carries on from the new time.</li>
+<li>Edit the notes, and the <strong>Billable</strong> setting if you're allowed to, then click <strong>Save</strong>.</li>
+</ul>
+<div class="only tw">
+<p class="name"><img src="../assets/icon.png" alt="" width="26" height="26">Stint for Teamwork</p>
+<p><strong>Date</strong> sets the day the time is logged on. The timer moves to that day, and its time counts there instead of today. Stint remembers the day on this Mac until you log the timer.</p>
+<p>If Teamwork doesn't take a time change, Stint applies it when you log, and the Edit screen tells you that Teamwork's web app still shows the original time.</p>
+</div>
+<div class="only kt">
+<p class="name"><img src="../assets/icon-keito.png" alt="" width="26" height="26">Stint for Keito</p>
+<p>You can change the day once the timer has stopped, by editing its entry.</p>
+</div>
+<p>To delete a timer without saving its time, right-click it and choose <strong>Discard Timer…</strong> <span class="kt">In Stint for Keito, time the entry already held before you started it again is kept.</span></p>
+<h3>Logged entries</h3>
+<p>Double-click an entry, or right-click it and choose <strong>Edit…</strong>, to change its task, day, duration, notes or billable setting, and its start time if it has one. Choose <strong>Delete…</strong> to remove it from Teamwork or Keito. Entries that are locked there can't be edited or deleted.</p>
+</section>
 
-      <section>
-        <h2 id="logging">Log time</h2>
-        <p>Logging turns a timer into a time entry in Teamwork, then removes the timer.</p>
-        <ol>
-          <li>Point to a timer and click <strong>Log</strong>, or right-click it and choose <strong>Log…</strong></li>
-          <li>Check the duration. It starts at the tracked time, rounded if you've turned on rounding. You can type <code>1:30</code>, <code>1.5h</code> or <code>90m</code>.</li>
-          <li>Add or edit notes, and set <strong>Billable</strong>. For a task, you can also turn on <strong>Mark task complete</strong>.</li>
-          <li>Click <strong>Log</strong>.</li>
-        </ol>
-        <p>To log several timers at once, click <strong>Log All</strong>. Choose which timers to include, and adjust each one's duration and billable setting before you log.</p>
-        <p>Teamwork logs whole minutes, so seconds are left off, and each entry must be at least one minute. To round durations to 5, 6, 10, 15, 30 or 60 minutes, choose <strong>Round up</strong>, <strong>Round down</strong> or <strong>Round to nearest</strong> in Settings, under <strong>Time Logs</strong>. Rounding never takes a duration down to zero, and you can still edit the result.</p>
-        <div class="note"><p>If your connection drops while logging, Stint can't always tell whether Teamwork saved the entry. Rather than risk a duplicate, it asks you to check Teamwork first. Then choose <strong>Entry exists. Remove timer</strong>, or <strong>No entry exists. Allow retry</strong>.</p></div>
-      </section>
+<section>
+<h2 id="idle">Idle detection</h2>
+<p>If you step away while a timer runs, Stint notices. When there's been no keyboard, mouse or trackpad input for 10 minutes, or your Mac has been asleep that long, it asks what to do once you're back:</p>
+<ul>
+<li><strong>Remove and Continue</strong> takes the time you were away off the timer and keeps it running.</li>
+<li><strong>Remove and Stop</strong> takes the time off and <span class="tw">pauses the timer in Teamwork</span><span class="sep">, or </span><span class="kt">stops and saves it in Keito</span>.</li>
+<li><strong>Keep Time</strong> leaves the timer as it is.</li>
+</ul>
+<p>Change the wait (1 to 120 minutes), or turn this off, in Settings under <strong>Idle Time</strong>. Stint only checks how long it's been since your last input. It never records what you type or which apps you use.</p>
+</section>
 
-      <section>
-        <h2 id="editing">Edit tracked time</h2>
-        <h3>Timers</h3>
-        <p>Point to a timer and click <strong>Edit</strong>, or right-click it and choose <strong>Edit Task or Notes</strong>.</p>
-        <ul>
-          <li><strong>Change…</strong> moves the timer to another task or project. Its tracked time moves with it.</li>
-          <li><strong>Tracked</strong> sets the timer's time, from 0:00 to 24:00. A running timer carries on from the new time.</li>
-          <li><strong>Date</strong> sets the day the time is logged on, past or future. The timer moves to that day in the popover and the window, and its time counts there instead of today. Stint remembers the day on this Mac until you log the timer.</li>
-          <li>Edit the notes and the <strong>Billable</strong> setting, then click <strong>Save</strong>.</li>
-        </ul>
-        <p>Your changes are saved to Teamwork, so the web app shows them too. If Teamwork doesn't take a time change, Stint applies it when you log, and the Edit screen tells you that Teamwork's web app still shows the original time.</p>
-        <p>To delete a timer without logging it, right-click it and choose <strong>Discard Timer…</strong></p>
-        <h3>Logged entries</h3>
-        <p>Double-click an entry, or right-click it and choose <strong>Edit…</strong>, to change its duration, start time, notes or billable setting. Choose <strong>Delete…</strong> to remove it from Teamwork. Entries that Teamwork has locked can't be edited or deleted.</p>
-      </section>
+<section>
+<h2 id="reminders">Reminders</h2>
+<p>Stint can send notifications to help you keep your time complete. Turn them on or off in Settings, under <strong>Notifications</strong>. macOS asks for permission first.</p>
+<ul>
+<li><strong>Remind me when no timer is running</strong> (off by default): every 30 minutes on weekdays between 9:00 and 17:00, counted from when you last tracked time, until today's time reaches your working day. Choose <strong>Resume Last Timer</strong> or <strong>Snooze 1 Hour</strong>.</li>
+<li><strong>Alert when a timer runs over 8 hours</strong> (on by default): once per timer, in case you forgot to stop it.</li>
+<li class="tw"><strong>Remind me to log timers at the end of the day</strong> (Teamwork only, on by default): once on weekdays from 17:00 if timers are left, with <strong>Log All…</strong></li>
+</ul>
+</section>
 
-      <section>
-        <h2 id="idle">Idle detection</h2>
-        <p>If you step away while a timer runs, Stint notices. When there's been no keyboard, mouse or trackpad input for 10 minutes, or your Mac has been asleep that long, Stint asks what to do once you're back:</p>
-        <ul>
-          <li><strong>Remove and Continue</strong> takes the time you were away off the timer and keeps it running.</li>
-          <li><strong>Remove and Stop</strong> takes the time off and pauses the timer.</li>
-          <li><strong>Keep Time</strong> leaves the timer as it is.</li>
-        </ul>
-        <p>Change the wait (1 to 120 minutes), or turn this off, in Settings under <strong>Idle Time</strong>. Stint only checks how long it's been since your last input. It never records what you type or which apps you use.</p>
-      </section>
+<section>
+<h2 id="window">The main window</h2>
+<p>Open it from the popover or with <kbd>⌘0</kbd>. The number keys switch between the pages in its sidebar.</p>
+<div class="figures">
+<figure class="tw shot"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/window-today-dark.webp"><img src="../assets/window-today.webp" width="1640" height="1135" loading="lazy" alt="Today in Stint for Teamwork, listing timers and the day's logged entries"></picture><figcaption>Today in Stint for Teamwork.</figcaption></figure>
+<figure class="kt shot"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/window-keito-today-dark.webp"><img src="../assets/window-keito-today.webp" width="1640" height="1135" loading="lazy" alt="Today in Stint for Keito, with the running timer on a card above the day's entries"></picture><figcaption>Today in Stint for Keito.</figcaption></figure>
+</div>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Page</th><th scope="col">What's there</th><th scope="col">Teamwork</th><th scope="col">Keito</th></tr></thead>
+<tbody>
+<tr class="tw"><td>Timers</td><td>All your timers. Drop a Teamwork task link here to start one.</td><td><kbd>⌘1</kbd></td><td>–</td></tr>
+<tr><td>Today</td><td>The day's timers and entries, and your progress.</td><td><kbd>⌘2</kbd></td><td><kbd>⌘1</kbd></td></tr>
+<tr><td>This Week</td><td>Each day against your target. Click a day's bar to jump to its entries.</td><td><kbd>⌘3</kbd></td><td><kbd>⌘2</kbd></td></tr>
+<tr><td>This Month</td><td>Each week against its target, with billable and non-billable time. Click a week to jump to its entries.</td><td><kbd>⌘4</kbd></td><td><kbd>⌘3</kbd></td></tr>
+<tr><td>Pinned</td><td>Your pinned tasks, in the order you choose.</td><td><kbd>⌘5</kbd></td><td><kbd>⌘4</kbd></td></tr>
+<tr class="tw"><td>Starred Projects</td><td>The projects you've starred in Teamwork.</td><td><kbd>⌘6</kbd></td><td>–</td></tr>
+<tr class="tw"><td>My Tasks</td><td>Tasks assigned to you, due today, overdue, upcoming or any time.</td><td><kbd>⌘7</kbd></td><td>–</td></tr>
+<tr class="kt"><td>Projects</td><td>The projects you're assigned to in Keito, with their tasks.</td><td>–</td><td><kbd>⌘5</kbd></td></tr>
+</tbody>
+</table></div>
+<p>On the pages with entries, type in the toolbar's filter field (<kbd>⌘F</kbd>) to narrow them by task, project or notes. <kbd>⌘[</kbd> <kbd>⌘]</kbd> step to the previous or next day, week or month.</p>
+</section>
 
-      <section>
-        <h2 id="reminders">Reminders</h2>
-        <p>Stint can send notifications to help you keep your time complete. Turn them on or off in Settings, under <strong>Notifications</strong>. macOS asks for permission first.</p>
-        <ul>
-          <li><strong>Remind me when no timer is running</strong> (off by default): every 30 minutes on weekdays between 9:00 and 17:00, counted from when you last tracked time, until today's logged and tracked time reaches your working day. Choose <strong>Resume Last Timer</strong> or <strong>Snooze 1 Hour</strong>.</li>
-          <li><strong>Alert when a timer runs over 8 hours</strong> (on by default): once per timer, in case you forgot to stop it.</li>
-          <li><strong>Remind me to log timers at the end of the day</strong> (on by default): once on weekdays from 17:00 if timers are left, with <strong>Log All…</strong></li>
-        </ul>
-      </section>
+<section>
+<h2 id="settings">Settings</h2>
+<p>Open Settings with <kbd>⌘,</kbd>, from the popover's menu, or with the gear at the bottom of the main window's sidebar. Each app has its own.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td>Open at login</td><td>Starts the app when you log in to your Mac.</td></tr>
+<tr class="kt"><td>Look<span class="which">Keito only</span></td><td><strong>Quiet</strong>, or <strong>Classic</strong>, the look of Stint for Teamwork.</td></tr>
+<tr><td>Menu Bar</td><td>The <a href="#menu-bar">menu bar style</a>, seconds, and highlight while running.</td></tr>
+<tr><td>Keyboard</td><td>A shortcut that starts and stops timers from any app: <kbd>⌃⌥⌘T</kbd>, <kbd>⌃⌥⌘P</kbd> or <kbd>⌃⌥Space</kbd>. Off by default.</td></tr>
+<tr class="tw"><td>Time Logs<span class="which">Teamwork only</span></td><td>Rounding, and the step it rounds to.</td></tr>
+<tr><td>Targets</td><td>Your working day. By default it comes from the service: the working hours or day length in your Teamwork profile, or your weekly capacity in Keito, spread over Monday to Friday. <strong>Custom</strong> sets your own, in 15-minute steps.</td></tr>
+<tr><td>Idle Time</td><td>Whether to ask about <a href="#idle">idle time</a>, and after how many minutes.</td></tr>
+<tr><td>Notifications</td><td>The <a href="#reminders">reminders</a>.</td></tr>
+<tr><td>Updates</td><td>Whether the app <a href="#update">installs new versions by itself</a>, and <strong>Check Now</strong>.</td></tr>
+</tbody>
+</table></div>
+<p>Your sign-in is on its own page: click your name at the bottom of the sidebar to open <strong>Account</strong>.</p>
+</section>
 
-      <section>
-        <h2 id="window">The main window</h2>
-        <p>Open it with <strong>Open Window</strong> in the popover or <kbd>⌘0</kbd>. The sidebar has seven pages; press <kbd>⌘1</kbd> to <kbd>⌘7</kbd> to switch between them.</p>
-        <ul>
-          <li><strong>Timers:</strong> all your timers. Drop a Teamwork task link here to start one.</li>
-          <li><strong>Today</strong> and <strong>This Week:</strong> your logged entries and progress. This Week charts each day against your target; click a day's bar to jump to its entries.</li>
-          <li><strong>This Month:</strong> a bar for each week against its target, split into billable and non-billable time, and a total of both. Click a week to jump to its entries. On every page, type in the toolbar's filter field (<kbd>⌘F</kbd>) to narrow it by task, project or notes.</li>
-          <li><strong>Pinned:</strong> your pinned tasks, in the order you choose.</li>
-          <li><strong>Starred Projects:</strong> the projects you've starred in Teamwork.</li>
-          <li><strong>My Tasks:</strong> tasks assigned to you, due today, overdue, upcoming or any time.</li>
-        </ul>
-        <figure>
-          <img src="../screenshots/week-dark.png" width="2000" height="1384" loading="lazy" alt="This Week in Dark Mode, with a bar chart of logged time per day against the target">
-          <figcaption>This Week in Dark Mode.</figcaption>
-        </figure>
-      </section>
+<section>
+<h2 id="shortcuts">Keyboard shortcuts</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Shortcut</th><th scope="col">Action</th></tr></thead>
+<tbody>
+<tr><td><kbd>⌘N</kbd></td><td>New timer</td></tr>
+<tr><td><kbd>⌘↩</kbd></td><td>Pause or stop the running timer, or resume the last one</td></tr>
+<tr><td><kbd>⌘1</kbd> to <kbd>⌘9</kbd></td><td>Start a pinned task (popover)</td></tr>
+<tr class="tw"><td><kbd>⌘1</kbd> to <kbd>⌘7</kbd></td><td>Switch pages (main window, Teamwork)</td></tr>
+<tr class="kt"><td><kbd>⌘1</kbd> to <kbd>⌘5</kbd></td><td>Switch pages (main window, Keito)</td></tr>
+<tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous or next day (popover)</td></tr>
+<tr><td><kbd>⌘T</kbd></td><td>Back to today</td></tr>
+<tr><td><kbd>⌘[</kbd> <kbd>⌘]</kbd></td><td>Previous or next day, week or month (main window)</td></tr>
+<tr><td><kbd>⌘0</kbd></td><td>Open the main window</td></tr>
+<tr><td><kbd>⌘,</kbd></td><td>Settings</td></tr>
+<tr><td><kbd>⌘R</kbd></td><td>Refresh from Teamwork or Keito</td></tr>
+<tr><td><kbd>⌘F</kbd></td><td>Filter the page by task, project or notes</td></tr>
+</tbody>
+</table></div>
+<p>You can also set a <a href="#settings">shortcut that works from any app</a>.</p>
+</section>
 
-      <section>
-        <h2 id="settings">Settings</h2>
-        <p>Open Settings with <kbd>⌘,</kbd>, from the <strong>Open Window</strong> arrow in the popover, or at the bottom of the main window's sidebar.</p>
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
-            <tbody>
-              <tr><td>Open at login</td><td>Starts Stint when you log in to your Mac.</td></tr>
-              <tr><td>Menu Bar</td><td>The <a href="#menu-bar">menu bar style</a>, seconds and highlight while running.</td></tr>
-              <tr><td>Keyboard</td><td>A shortcut that starts and pauses timers from any app: <kbd>⌃⌥⌘T</kbd>, <kbd>⌃⌥⌘P</kbd> or <kbd>⌃⌥Space</kbd>. Off by default.</td></tr>
-              <tr><td>Time Logs</td><td>Rounding, and the step it rounds to.</td></tr>
-              <tr><td>Targets</td><td>Your working day. <strong>From Teamwork</strong> uses the working hours in your Teamwork profile, or else your profile's day length. <strong>Custom</strong> sets your own, in 15-minute steps.</td></tr>
-              <tr><td>Idle Time</td><td>Whether Stint asks about <a href="#idle">idle time</a>, and after how many minutes.</td></tr>
-              <tr><td>Notifications</td><td>The three <a href="#reminders">reminders</a>.</td></tr>
-              <tr><td>Updates</td><td>Whether Stint <a href="#update">installs new versions by itself</a>, and <strong>Check Now</strong>.</td></tr>
-              <tr><td>Account</td><td>Your site and name, and <strong>Sign Out</strong>. Signed out, this is where you <a href="#sign-in">sign in</a>.</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <figure>
-          <img src="../screenshots/settings.png" width="2000" height="1384" loading="lazy" alt="Settings: Open at login, Menu Bar, Keyboard, Time Logs and Targets">
-        </figure>
-      </section>
+<section>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<h3 id="keychain">macOS asks for your password after an update</h3>
+<p>Your sign-in is in the macOS Keychain, and macOS only lets the app that saved an item read it. Current builds aren't signed with an Apple Developer ID, so after an update macOS can't tell that the new version is the same app, and asks once whether it may read its saved sign-in.</p>
+<p>Enter your Mac login password and click <strong>Always Allow</strong>. If you clicked <strong>Deny</strong>, quit and reopen the app to be asked again, or sign in again.</p>
 
-      <section>
-        <h2 id="shortcuts">Keyboard shortcuts</h2>
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th scope="col">Shortcut</th><th scope="col">Action</th></tr></thead>
-            <tbody>
-              <tr><td><kbd>⌘N</kbd></td><td>New timer</td></tr>
-              <tr><td><kbd>⌘↩</kbd></td><td>Pause the running timer, or resume the last one</td></tr>
-              <tr><td><kbd>⌘1</kbd>–<kbd>⌘9</kbd></td><td>Start a pinned task (popover)</td></tr>
-              <tr><td><kbd>⌘1</kbd>–<kbd>⌘7</kbd></td><td>Switch pages (main window)</td></tr>
-              <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous or next day (popover)</td></tr>
-              <tr><td><kbd>⌘T</kbd></td><td>Back to today (popover)</td></tr>
-              <tr><td><kbd>⌘[</kbd> <kbd>⌘]</kbd></td><td>Previous or next day, week or month (main window)</td></tr>
-              <tr><td><kbd>⌘0</kbd></td><td>Open the main window</td></tr>
-              <tr><td><kbd>⌘,</kbd></td><td>Settings</td></tr>
-              <tr><td><kbd>⌘R</kbd></td><td>Refresh from Teamwork</td></tr>
-              <tr><td><kbd>⌘F</kbd></td><td>Filter the page by task, project or notes</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>You can also set a <a href="#settings">global shortcut</a> to start and pause from any app.</p>
-      </section>
+<h3>macOS says the app can't be opened</h3>
+<p>Approve it once in Privacy &amp; Security. See <a href="#unsigned">Open an app the first time</a>.</p>
 
-      <section>
-        <h2 id="troubleshooting">Troubleshooting</h2>
+<h3>“Rejected the sign-in (401)”</h3>
+<p>Teamwork or Keito no longer accepts your sign-in. <span class="tw">In Teamwork, your API token was changed or revoked, or your sign-in ended.</span> <span class="kt">In Keito, check the API key and Company ID.</span> Sign in again on the <strong>Account</strong> page.</p>
 
-        <h3 id="keychain">macOS asks for your password after an update</h3>
-        <p>Stint keeps your sign-in in the macOS Keychain, and macOS only lets the app that saved an item read it. Current builds aren't signed with an Apple Developer ID, so after each update macOS can't tell the new version is the same app, and asks once whether Stint may read its saved sign-in.</p>
-        <p>Enter your Mac login password and click <strong>Always Allow</strong>. If you clicked <strong>Deny</strong>, quit and reopen Stint to be asked again, or sign in again.</p>
+<h3>“Denied access (403)”</h3>
+<p>Your permissions don't allow that action, for example adding time to a project you're not part of. <span class="kt">In Keito, a key without <strong>All permitted operations</strong> does this too.</span> Ask the administrator of your Teamwork site or Keito workspace.</p>
 
-        <h3>macOS says Stint can't be opened</h3>
-        <p>Approve it once in Privacy &amp; Security. See <a href="#unsigned">Open Stint the first time</a>.</p>
+<h3>A timer from the web doesn't show up</h3>
+<p>Stint checks every 15 seconds while your display is on, and whenever your Mac or its display wakes. Press <kbd>⌘R</kbd> to refresh now.</p>
 
-        <h3>“Teamwork rejected the sign-in (401)”</h3>
-        <p>Your API token was changed or revoked, or your Teamwork sign-in ended. Sign in again in Settings, under <strong>Account</strong>.</p>
+<div class="kt">
+<h3>A Jira ticket has no link</h3>
+<p>Enter your Jira site, for example <code>acme.atlassian.net</code>, on the Account page. See <a href="#jira">Link your Jira tickets</a>.</p>
+</div>
 
-        <h3>“Teamwork denied access (403)”</h3>
-        <p>Your Teamwork permissions don't allow that action, for example logging time on a project you're not part of. Ask your Teamwork site administrator.</p>
+<div class="tw">
+<h3>Sign in with Teamwork shows an error</h3>
+<ul>
+<li>If the page couldn't load, check your connection (and your VPN, for single sign-on), then click <strong>Sign in with Teamwork</strong> again.</li>
+<li>“Teamwork didn't accept the sign-in”: a sign-in works once, within 15 minutes. Click <strong>Sign in with Teamwork</strong> again.</li>
+<li>If your company signs in with Google, Google may refuse the Stint window. Use an <a href="#api-token">API token</a> instead.</li>
+</ul>
 
-        <h3>A timer from the web doesn't show up</h3>
-        <p>Stint checks Teamwork every 15 seconds while your display is on, and whenever your Mac or its display wakes. Press <kbd>⌘R</kbd> to refresh now.</p>
+<h3>Your own Teamwork app doesn't return to Stint</h3>
+<ul>
+<li>The redirect URL in your Developer Portal app must match the Redirect URI in Stint exactly, including the port.</li>
+<li>If another app uses that port, pick a different one, such as <code>http://localhost:8124</code>, in both places.</li>
+<li>Stint stops waiting after five minutes. Click <strong>Sign In with Your App…</strong> to try again.</li>
+</ul>
 
-        <h3>Sign in with Teamwork shows an error</h3>
-        <ul>
-          <li>If the page couldn't load, check your connection (and your VPN, for single sign-on), then click <strong>Sign in with Teamwork</strong> again.</li>
-          <li>“Teamwork didn't accept the sign-in”: a sign-in works once, within 15 minutes. Click <strong>Sign in with Teamwork</strong> again.</li>
-          <li>If your company signs in with Google, Google may refuse the Stint window. Use an <a href="#api-token">API token</a> instead.</li>
-        </ul>
+<h3>“Earlier log receipts couldn't be read”</h3>
+<p>Stint for Teamwork keeps a small record of logs in progress so it never posts the same time twice. If that record is damaged, Stint sets it aside. If a log was interrupted just before, check Teamwork for a duplicate entry.</p>
+</div>
 
-        <h3>Your own app doesn't return to Stint</h3>
-        <ul>
-          <li>The redirect URL in your Developer Portal app must match the Redirect URI in Stint exactly, including the port.</li>
-          <li>If another app uses that port, pick a different one, such as <code>http://localhost:8124</code>, in both places.</li>
-          <li>Stint stops waiting after five minutes. Click <strong>Sign In with Your App…</strong> to try again.</li>
-        </ul>
+<h3>Notifications don't appear</h3>
+<p>Check that they're turned on in the app's Settings, and allowed for it in System Settings&nbsp;› <strong>Notifications</strong>.</p>
 
-        <h3>Notifications don't appear</h3>
-        <p>Check that they're turned on in Stint's Settings, and allowed in System Settings › <strong>Notifications</strong> › <strong>Stint</strong>.</p>
+<h3>The shortcut from any app doesn't work</h3>
+<p>If another app already uses that combination, Stint says so in Settings. Choose a different one. If you run both Stint apps, each needs its own.</p>
 
-        <h3>The global shortcut doesn't work</h3>
-        <p>If another app already uses that combination, Stint says so in Settings. Choose a different one.</p>
+<h3>Open at login doesn't stay on</h3>
+<p>Allow the app in System Settings&nbsp;› <strong>General</strong>&nbsp;› <strong>Login Items &amp; Extensions</strong>.</p>
+</section>
 
-        <h3>Open at login doesn't stay on</h3>
-        <p>Allow Stint in System Settings › <strong>General</strong> › <strong>Login Items &amp; Extensions</strong>.</p>
-
-        <h3>“Earlier log receipts couldn't be read”</h3>
-        <p>Stint keeps a small record of logs in progress so it never posts the same time twice. If that record is damaged, Stint sets it aside. If a log was interrupted just before, check Teamwork for a duplicate entry.</p>
-      </section>
-
-      <section>
-        <h2 id="contact">Get help</h2>
-        <p>Found a bug or have an idea? <a href="https://github.com/doxigo/stint/issues">Open an issue on GitHub</a>. Tell us your macOS version, which Stint release you have, and what happened. Never include your API token or client secret.</p>
-        <p>Stint is an independent project, not made or supported by Teamwork.com. For questions about your Teamwork account, contact <a href="https://www.teamwork.com/support/">Teamwork support</a>.</p>
-      </section>
+<section>
+<h2 id="contact">Get help</h2>
+<p>Found a bug or have an idea? <a href="https://github.com/doxigo/stint/issues">Open an issue on GitHub</a>. Tell us which app and version you have, your macOS version, and what happened. Never include an API token, API key or client secret.</p>
+<p>Stint is an independent project, not made or supported by Teamwork.com or Keito. For questions about your account, contact <a href="https://www.teamwork.com/support/">Teamwork support</a> or <a href="https://keito.ai/contact/">Keito</a>.</p>
+</section>
     </article>
   </div>
 </main>
@@ -365,14 +453,14 @@
 <footer class="site-footer">
   <div class="wrap">
     <div class="foot-grid">
-      <div class="foot-brand">
-        <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="30" height="30">Stint for Teamwork</a>
-        <p>A native macOS menu bar timer for Teamwork.com.</p>
+      <div>
+        <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="30" height="30"><img src="../assets/icon-keito.png" alt="" width="30" height="30">Stint</a>
+        <p>Native Mac menu bar timers for Teamwork.com and Keito.</p>
       </div>
       <nav aria-labelledby="f-app"><h2 id="f-app">Stint</h2><ul>
-        <li><a href="https://github.com/doxigo/stint/releases/latest/download/Stint.dmg">Download</a></li>
-        <li><a href="https://github.com/doxigo/stint/releases/latest">Release notes</a></li>
-        <li><a href="../help/">Help</a></li>
+        <li><a href="../#download">Download</a></li>
+        <li><a href="./">Help</a></li>
+        <li><a href="https://github.com/doxigo/stint/releases">All releases</a></li>
       </ul></nav>
       <nav aria-labelledby="f-legal"><h2 id="f-legal">Legal</h2><ul>
         <li><a href="../privacy/">Privacy</a></li>
@@ -384,7 +472,7 @@
       </ul></nav>
     </div>
     <div class="foot-legal">
-      <p>An independent project, not made or endorsed by Teamwork.com. “Teamwork” and “Teamwork.com” are trademarks of their owner, used here only to say what Stint works with.</p>
+      <p>An independent project, not made or endorsed by Teamwork.com or Keito. “Teamwork”, “Teamwork.com” and “Keito” belong to their owners, and are used here only to say what Stint works with.</p>
       <p>© 2026 Sohail Lajevardi</p>
     </div>
   </div>

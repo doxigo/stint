@@ -3,40 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy Policy · Stint for Teamwork.com</title>
-<meta name="description" content="What Stint stores on your Mac, what it sends to Teamwork.com, and how to delete it. No analytics, no tracking, no servers of our own.">
+<title>Privacy Policy · Stint for Teamwork.com and Keito</title>
+<meta name="description" content="What Stint for Teamwork and Stint for Keito store on your Mac, what they send and where, and how to delete it. No analytics, no tracking, no servers of our own.">
 <link rel="canonical" href="https://doxigo.github.io/stint/privacy/">
-<meta name="theme-color" content="#13122e">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131220" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../assets/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="../assets/icon.png">
 <link rel="preload" href="../assets/work-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/site.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
+</svg>
+
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap bar">
-    <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="30" height="30">Stint</a>
+    <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="30" height="30"><img src="../assets/icon-keito.png" alt="" width="30" height="30">Stint</a>
     <nav aria-label="Site">
       <a href="../help/">Help</a>
       <a href="./" aria-current="page">Privacy</a>
       <a href="../terms/">Terms</a>
       <a href="https://github.com/doxigo/stint">GitHub</a>
     </nav>
-    <a class="button light get-pill" href="https://github.com/doxigo/stint/releases/latest/download/Stint.dmg"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Download</a>
+    <a class="button slim" href="../#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download</a>
   </div>
 </header>
 
 <main id="main">
-  <div class="page-head">
-    <div class="wrap">
-      <h1>Privacy policy<span class="dot">.</span></h1>
-      <p>Stint connects your Mac to your own Teamwork.com account, and nothing else. This page explains exactly what that means.</p>
-    </div>
-  </div>
+<div class="page-head"><div class="wrap">
+    <h1>Privacy policy</h1>
+    <p class="lede">Each Stint app connects your Mac to your own account, in Teamwork.com or in Keito, and to nothing of ours. This page explains exactly what that means.</p>
+  </div></div>
 
   <div class="wrap doc">
-    <nav class="toc" aria-labelledby="toc-title">
+    <div class="side">
+      <nav aria-labelledby="toc-title">
       <h2 id="toc-title">On this page</h2>
       <ol>
         <li><a href="#summary">In short</a></li>
@@ -53,145 +57,171 @@
         <li><a href="#changes">Changes</a></li>
         <li><a href="#contact">Contact</a></li>
       </ol>
-    </nav>
+      </nav>
+    </div>
 
     <article class="prose">
-      <p class="updated">Effective 11 November 2026</p>
+      <p class="updated">Effective 24 December 2026</p>
+<section>
+<h2 id="summary">In short</h2>
+<ul>
+<li>Stint for Teamwork reads and writes your timers and time entries in your own Teamwork.com account. Stint for Keito does the same in your own Keito workspace. The only other service either app talks to is GitHub, to check for and download its own updates.</li>
+<li>Your sign-in is stored in the macOS Keychain on your Mac.</li>
+<li>Neither app has analytics, tracking, advertising or crash reporting, and we have no servers. We, the developers, never receive any of your data.</li>
+<li>The source code of both apps is public on <a href="https://github.com/doxigo/stint">GitHub</a>, so you can check everything on this page.</li>
+</ul>
+</section>
 
-      <section>
-        <h2 id="summary">In short</h2>
-        <ul>
-          <li>Stint reads and writes your timers and time entries in your own Teamwork.com account. The only other service it talks to is GitHub, to check for and download its own updates.</li>
-          <li>Your sign-in is stored in the macOS Keychain on your Mac.</li>
-          <li>Stint has no analytics, tracking, advertising or crash reporting, and no servers of its own. We, the developers, never receive any of your data.</li>
-          <li>Stint's source code is public on <a href="https://github.com/doxigo/stint">GitHub</a>, so you can check everything on this page.</li>
-        </ul>
-      </section>
+<section>
+<h2 id="who">Who we are</h2>
+<p>Stint for Teamwork and Stint for Keito are independent Mac apps published by Sohail Lajevardi (“we”, “us”). They're not made or endorsed by Teamwork.com or Keito. This policy covers both apps for macOS and this website. “Stint” means either app, unless we name one.</p>
+</section>
 
-      <section>
-        <h2 id="who">Who we are</h2>
-        <p>Stint is an independent Mac app published by Sohail Lajevardi (“we”, “us”). It's not made or endorsed by Teamwork.com. This policy covers the Stint app for macOS and this website.</p>
-      </section>
+<section>
+<h2 id="network">What Stint sends, and where</h2>
+<p>Each app connects to its own service, and to GitHub for its own updates, always over HTTPS. The two apps don't exchange anything with each other.</p>
 
-      <section>
-        <h2 id="network">What Stint sends, and where</h2>
-        <p>Stint connects to Teamwork.com in two places, and to GitHub for its own updates, always over HTTPS.</p>
+<h3 id="to-teamwork">To Teamwork</h3>
+<div class="only tw">
+<p class="name"><img src="../assets/icon.png" alt="" width="26" height="26">Stint for Teamwork</p>
+<p>Stint for Teamwork connects to your Teamwork site: the address you sign in with, such as <code>https://acme.teamwork.com</code>, or the API address that Teamwork gives Stint when you sign in through Teamwork. It uses Teamwork's API to:</p>
+<ul>
+<li>read your profile: your user ID, name, and working hours or day length, which set your daily target;</li>
+<li>read your timers and time entries, and the tasks and projects you can see in Teamwork, including your starred projects and the tasks assigned to you;</li>
+<li>make the changes you ask for: start, pause, edit and delete timers; log, edit and delete time; mark tasks complete; and star or unstar projects.</li>
+</ul>
+<p>Every request carries your API token or access token, so Teamwork knows it's you. Stint checks for changes every 15 seconds while you're signed in, so timers started on the web appear in Stint.</p>
+<h4>Signing in through Teamwork, on teamwork.com</h4>
+<p>Only if you click <strong>Sign in with Teamwork</strong>: Teamwork's login page at <code>www.teamwork.com</code> opens in a sign-in sheet from macOS, which uses your web browser's Teamwork session, so you may already be signed in. If your company uses single sign-on, its login page opens in the same sheet. These pages belong to Teamwork and to your sign-on provider, and load what they load under those companies' privacy policies. Stint doesn't see what you type into them.</p>
+<p>When you've signed in, Teamwork redirects the sheet to <code>stint://oauth/callback</code> with a one-time code. macOS hands that address straight to Stint and closes the sheet; Stint checks that the code answers the sign-in it started. It sends the code, with Stint's client ID, client secret and that redirect address, to Teamwork's Launchpad service at <code>www.teamwork.com</code>, which returns an access token and your site's API address.</p>
+<p>If your copy of Stint opens Teamwork's login in a Stint window instead, the window keeps no cookies or website data once it closes, and Stint stops the page at <code>https://www.teamwork.com/callback</code> to take the code. If you sign in with your own Teamwork app, the same happens in your web browser, with that app's client ID and secret. To receive the code, Stint is handed a <code>stint://</code> address, or briefly listens on a local address on your Mac, such as <code>http://localhost:8123</code>, which accepts connections from your Mac only. Stint checks the code the same way, and stops waiting when sign-in finishes, is cancelled, or times out after five minutes.</p>
+<p>What happens to your data inside Teamwork is covered by Teamwork's <a href="https://www.teamwork.com/legal/privacy-notice/">Privacy Notice</a>.</p>
+</div>
 
-        <h3>Your Teamwork site</h3>
-        <p>This is the address you sign in with, such as <code>https://acme.teamwork.com</code>, or the API address that Teamwork gives Stint when you sign in through Teamwork. Stint uses Teamwork's API to:</p>
-        <ul>
-          <li>read your profile: your user ID, name, and working hours or day length, which set your daily target;</li>
-          <li>read your timers and time entries, and the tasks and projects you can see in Teamwork, including your starred projects and the tasks assigned to you;</li>
-          <li>make the changes you ask for: start, pause, edit and delete timers; log, edit and delete time; mark tasks complete; and star or unstar projects.</li>
-        </ul>
-        <p>Every request carries your API token or access token, so Teamwork knows it's you. Stint checks for changes every 15 seconds while you're signed in, so timers started on the web appear in Stint.</p>
+<h3 id="to-keito">To Keito</h3>
+<div class="only kt">
+<p class="name"><img src="../assets/icon-keito.png" alt="" width="26" height="26">Stint for Keito</p>
+<p>Stint for Keito connects to Keito's API at <code>https://app.keito.ai</code>. It uses it to:</p>
+<ul>
+<li>read your profile: your user ID, name or email address, your workspace's name and its time entry settings, your weekly capacity, which sets your target, and whether you may track time and set what's billable;</li>
+<li>read your own time entries, including the running timer and any ticket linked to them, and the projects, tasks and clients you're assigned to;</li>
+<li>make the changes you ask for: start, stop and restart timers; log, edit and delete time; and take idle time off. An entry you start again keeps its link to its ticket, so that link is sent along.</li>
+</ul>
+<p>Every request carries your API key and your Company ID, so Keito knows it's you. Stint checks for changes every 15 seconds while you're signed in, so timers started on the web appear in Stint.</p>
+<p>Stint for Keito doesn't connect to Jira. It uses the Jira site you enter only to build links to your tickets, which open in your web browser.</p>
+<p>What happens to your data inside Keito is covered by Keito's <a href="https://keito.ai/privacy/">privacy policy</a>.</p>
+</div>
 
-        <h3>Signing in through Teamwork, on teamwork.com</h3>
-        <p>Only if you click <strong>Sign in with Teamwork</strong>: Teamwork's login page at <code>www.teamwork.com</code> opens in a sign-in sheet from macOS, which uses your web browser's Teamwork session, so you may already be signed in. If your company uses single sign-on, its login page opens in the same sheet. These pages belong to Teamwork and to your sign-on provider, and load what they load under those companies' privacy policies. Stint doesn't see what you type into them.</p>
-        <p>When you've signed in, Teamwork redirects the sheet to <code>stint://oauth/callback</code> with a one-time code. macOS hands that address straight to Stint and closes the sheet; Stint checks that the code answers the sign-in it started. It sends the code, with Stint's client ID, client secret and that redirect address, to Teamwork's Launchpad service at <code>www.teamwork.com</code>, which returns an access token and your site's API address.</p>
-        <p>If your copy of Stint opens Teamwork's login in a Stint window instead, the window keeps no cookies or website data once it closes, and Stint stops the page at <code>https://www.teamwork.com/callback</code> to take the code. If you sign in with your own Teamwork app, the same happens in your web browser, with that app's client ID and secret. To receive the code, the sign-in sheet hands Stint a <code>stint://</code> address, or Stint briefly listens on a local address on your Mac, such as <code>http://localhost:8123</code>, which accepts connections from your Mac only. Stint checks the code the same way, and stops waiting when sign-in finishes, is cancelled, or times out after five minutes.</p>
+<h3 id="to-github">To GitHub, for updates</h3>
+<p>Every six hours, each app asks GitHub's API at <code>api.github.com</code> for Stint's releases, and downloads a newer version from GitHub when there is one. As with any web request, GitHub sees your IP address and that the request came from Stint. Nothing is sent about you, your account or your time. GitHub handles these requests under its <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">Privacy Statement</a>. Stint for Teamwork does this from version 0.5.5.</p>
+<p>To turn this off, open Settings, go to <strong>Updates</strong> and switch off <strong>Install updates automatically</strong>. The app then contacts GitHub only when you click <strong>Check Now</strong>.</p>
 
-        <h3>Updates, from GitHub</h3>
-        <p>Stint 0.5.5 and later keep themselves up to date. Every six hours Stint asks GitHub's API at <code>api.github.com</code> for its latest release, and downloads a newer version from GitHub when there is one. As with any web request, GitHub sees your IP address and that the request came from Stint. Stint sends nothing about you, your Teamwork account or your time. GitHub handles these requests under its <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">Privacy Statement</a>.</p>
-        <p>To turn this off, open Settings, go to <strong>Updates</strong> and switch off <strong>Install updates automatically</strong>. Stint then contacts GitHub only when you click <strong>Check Now</strong>.</p>
+<h3>Nothing else</h3>
+<p>The apps make no other network connections. There's no analytics, telemetry, crash reporting, advertising or tracking, and they contain no third-party code: they're built only with Apple's own frameworks. Reminders are notifications scheduled on your Mac, not sent from a server.</p>
+<p>When you click a link in Stint, such as a task's title, a ticket, or <strong>Open Teamwork in Browser</strong> or <strong>Open Keito in Browser</strong>, it opens in your web browser, which handles it under its own privacy policy and the website's.</p>
+</section>
 
-        <h3>Nothing else</h3>
-        <p>Stint makes no other network connections. There's no analytics, telemetry, crash reporting, advertising or tracking, and Stint contains no third-party code: it's built only with Apple's own frameworks. Reminders are notifications scheduled on your Mac, not sent from a server.</p>
-        <p>When you click a link in Stint, such as a task's title, <strong>Open Teamwork in Browser</strong>, or <strong>Open Developer Portal</strong>, it opens in your web browser, which handles it under its own privacy policy and the website's.</p>
-        <p>What happens to your data inside Teamwork is covered by Teamwork's <a href="https://www.teamwork.com/legal/privacy-notice/">Privacy Notice</a>.</p>
-      </section>
+<section>
+<h2 id="on-your-mac">What Stint keeps on your Mac</h2>
+<p>Everything Stint stores stays on your Mac, in your user account. None of it is sent to us. Each app keeps its own, and neither reads the other's.</p>
+<div class="only tw">
+<p class="name"><img src="../assets/icon.png" alt="" width="26" height="26">Stint for Teamwork</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">What and where</th><th scope="col">Contains</th></tr></thead>
+<tbody>
+<tr><td>Sign-in<br>macOS Keychain, service <code>com.doxigo.TeamworkTimer</code></td><td>Your Teamwork site address, and your API token or access token. If you sign in with your own Teamwork app, its client secret too.</td></tr>
+<tr><td>Settings<br><code>~/Library/Preferences/com.doxigo.TeamworkTimer.plist</code></td><td>Your preferences, and what you typed in the sign-in form (site, client ID, redirect address). For each account: your pinned and recent tasks (project and task IDs, names and notes), and time adjustments to timers.</td></tr>
+<tr><td>Log receipts<br><code>~/Library/Application Support/com.doxigo.TeamworkTimer/LogAttempts/</code></td><td>One small file per account, named with a one-way hash of the site and user ID. It lists the IDs of timers that were being logged and whether Teamwork confirmed each one, so an interrupted log is never sent twice.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="only kt">
+<p class="name"><img src="../assets/icon-keito.png" alt="" width="26" height="26">Stint for Keito</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">What and where</th><th scope="col">Contains</th></tr></thead>
+<tbody>
+<tr><td>Sign-in<br>macOS Keychain, service <code>com.doxigo.StintKeito</code></td><td>Keito's address, your Company ID and your API key.</td></tr>
+<tr><td>Settings<br><code>~/Library/Preferences/com.doxigo.StintKeito.plist</code></td><td>Your preferences, your Company ID, and your Jira site if you entered one. For each account: your pinned and recent tasks (project and task IDs, names, notes and linked tickets), and time adjustments to timers.</td></tr>
+</tbody>
+</table></div>
+</div>
+<p>While it's running, an app also holds your timers, entries and task names in memory; it doesn't keep copies of the service's responses on disk. If you turn on <strong>Open at login</strong>, macOS records the app as a login item.</p>
+</section>
 
-      <section>
-        <h2 id="on-your-mac">What Stint keeps on your Mac</h2>
-        <p>Everything Stint stores stays on your Mac, in your user account. None of it is sent to us.</p>
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th scope="col">What</th><th scope="col">Where</th><th scope="col">Contains</th></tr></thead>
-            <tbody>
-              <tr>
-                <td>Sign-in</td>
-                <td>macOS Keychain, service <code>com.doxigo.TeamworkTimer</code></td>
-                <td>Your Teamwork site address, and your API token or access token. If you sign in with your own Teamwork app, its client secret too.</td>
-              </tr>
-              <tr>
-                <td>Settings</td>
-                <td><code>~/Library/Preferences/com.doxigo.TeamworkTimer.plist</code></td>
-                <td>Your preferences, and what you typed in the sign-in form (site, client ID, redirect address). For each account: your pinned and recent tasks (project and task IDs, names and notes), and time adjustments to timers.</td>
-              </tr>
-              <tr>
-                <td>Log receipts</td>
-                <td><code>~/Library/Application Support/com.doxigo.TeamworkTimer/LogAttempts/</code></td>
-                <td>One small file per account, named with a one-way hash of the site and user ID. It lists the IDs of timers that were being logged and whether Teamwork confirmed each one, so an interrupted log is never sent twice.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p>While Stint is running, it also holds your timers, entries and task names in memory; it doesn't keep copies of Teamwork's responses on disk. If you turn on <strong>Open at login</strong>, macOS records Stint as a login item.</p>
-      </section>
+<section>
+<h2 id="idle">Idle detection</h2>
+<p>To notice when you step away from a running timer, Stint reads how many seconds have passed since your last keyboard, mouse or trackpad input, and when your Mac goes to sleep and wakes. It never records what you type or click, what's on your screen, or which apps you use, and it doesn't store or send any of this. Stint doesn't need Accessibility, Input Monitoring or Screen Recording permission.</p>
+</section>
 
-      <section>
-        <h2 id="idle">Idle detection</h2>
-        <p>To notice when you step away from a running timer, Stint reads how many seconds have passed since your last keyboard, mouse or trackpad input, and when your Mac goes to sleep and wakes. It never records what you type or click, what's on your screen, or which apps you use, and it doesn't store or send any of this. Stint doesn't need Accessibility, Input Monitoring or Screen Recording permission.</p>
-      </section>
+<section>
+<h2 id="sharing">Sharing</h2>
+<p>We don't collect your data, so we don't sell or share it. Stint for Teamwork sends it only to Teamwork, and Stint for Keito only to Keito, when you use them.</p>
+</section>
 
-      <section>
-        <h2 id="sharing">Sharing</h2>
-        <p>We don't collect your data, so we don't sell or share it. Stint sends data only to Teamwork, when you use it.</p>
-      </section>
+<section>
+<h2 id="retention">How long data is kept</h2>
+<p>Data on your Mac stays until you delete it. Signing out removes your sign-in from the Keychain right away; the rest stays so your pins and settings are there when you sign back in. Time you log stays in your Teamwork account or Keito workspace, under that service's terms, even if you delete Stint.</p>
+</section>
 
-      <section>
-        <h2 id="retention">How long data is kept</h2>
-        <p>Data on your Mac stays until you delete it. Signing out removes your sign-in from the Keychain right away; the rest stays so your pins and settings are there when you sign back in. Time you log in Teamwork stays in your Teamwork account, under Teamwork's terms, even if you delete Stint.</p>
-      </section>
+<section>
+<h2 id="security">Security</h2>
+<ul>
+<li>Your token or API key is kept in the macOS Keychain, which encrypts it and asks you before any other app can read it.</li>
+<li>Stint connects over HTTPS only. Stint for Teamwork also refuses a sign-in whose API address isn't HTTPS.</li>
+<li>Signing in through Teamwork uses a random, single-use value to make sure a code really answers the sign-in Stint started.</li>
+<li>The log receipts folder can be read only by your macOS user account.</li>
+<li>An update is installed only if it was downloaded from GitHub and matches the checksum GitHub gives for it.</li>
+</ul>
+</section>
 
-      <section>
-        <h2 id="security">Security</h2>
-        <ul>
-          <li>Your token is kept in the macOS Keychain, which encrypts it and asks you before any other app can read it.</li>
-          <li>Stint connects to Teamwork over HTTPS only, and refuses a sign-in whose API address isn't HTTPS.</li>
-          <li>Signing in through Teamwork uses a random, single-use value to make sure a code really answers the sign-in Stint started.</li>
-          <li>The log receipts folder can be read only by your macOS user account.</li>
-        </ul>
-      </section>
-
-      <section>
-        <h2 id="delete">Delete your data</h2>
-        <ol>
-          <li>In Stint's Settings, choose <strong>Account</strong>, then <strong>Sign Out</strong>. This removes your token from the Keychain.</li>
-          <li>Turn off <strong>Open at login</strong> if it's on. Quit Stint and move it from Applications to the Trash.</li>
-          <li>To remove Stint's settings and files, including the network cache that earlier versions could leave, run these in Terminal:
-            <pre><code>defaults delete com.doxigo.TeamworkTimer
+<section>
+<h2 id="delete">Delete your data</h2>
+<ol>
+<li>Click your name at the bottom of the window's sidebar to open <strong>Account</strong>, then click <strong>Sign Out</strong>. This removes your token or key from the Keychain.</li>
+<li>Turn off <strong>Open at login</strong> in Settings if it's on. Quit the app and move it from Applications to the Trash.</li>
+<li>To remove its settings and files, run the commands for your app below in Terminal.</li>
+<li>To remove any Keychain items that are left, run the last command until it says the item couldn't be found. Or open Keychain Access, search for the name at the end of it, and delete what it finds.</li>
+</ol>
+<div class="only tw">
+<p class="name"><img src="../assets/icon.png" alt="" width="26" height="26">Stint for Teamwork</p>
+<pre><code>defaults delete com.doxigo.TeamworkTimer
 rm -rf ~/Library/Application\ Support/com.doxigo.TeamworkTimer \
   ~/Library/Caches/com.doxigo.TeamworkTimer \
   ~/Library/HTTPStorages/com.doxigo.TeamworkTimer \
   ~/Library/HTTPStorages/com.doxigo.TeamworkTimer.binarycookies</code></pre>
-          </li>
-          <li>To remove any Keychain items that are left, open Keychain Access, search for <code>com.doxigo.TeamworkTimer</code>, and delete what it finds. Or run this in Terminal until it says the item couldn't be found:
-            <pre><code>security delete-generic-password -s com.doxigo.TeamworkTimer</code></pre>
-          </li>
-        </ol>
-        <p>This removes everything Stint stored on your Mac. It doesn't change anything in your Teamwork account. If you signed in with your own Teamwork app, you can also delete that app in your site's Developer Portal.</p>
-      </section>
+<pre><code>security delete-generic-password -s com.doxigo.TeamworkTimer</code></pre>
+<p>This includes the network cache that earlier versions could leave. If you signed in with your own Teamwork app, you can also delete that app in your site's Developer Portal.</p>
+</div>
+<div class="only kt">
+<p class="name"><img src="../assets/icon-keito.png" alt="" width="26" height="26">Stint for Keito</p>
+<pre><code>defaults delete com.doxigo.StintKeito
+rm -rf ~/Library/Caches/com.doxigo.StintKeito \
+  ~/Library/HTTPStorages/com.doxigo.StintKeito</code></pre>
+<pre><code>security delete-generic-password -s com.doxigo.StintKeito</code></pre>
+<p>You can also delete the API key you made for Stint, in Keito's settings under <strong>API &amp; Developers</strong>.</p>
+</div>
+<p>This removes everything the app stored on your Mac. It doesn't change anything in your Teamwork account or Keito workspace.</p>
+</section>
 
-      <section>
-        <h2 id="website">This website</h2>
-        <p>This website is a set of static pages hosted on GitHub Pages. It sets no cookies and has no analytics, tracking or third-party scripts, and its fonts are served from this site. GitHub, which hosts the site and the Stint downloads, may log technical information such as your IP address to run and secure its service. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's General Privacy Statement</a>.</p>
-      </section>
+<section>
+<h2 id="website">This website</h2>
+<p>This website is a set of static pages hosted on GitHub Pages. It sets no cookies and has no analytics, tracking or third-party scripts, and its fonts are served from this site. GitHub, which hosts the site and the downloads, may log technical information such as your IP address to run and secure its service. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's General Privacy Statement</a>.</p>
+</section>
 
-      <section>
-        <h2 id="rights">Your rights</h2>
-        <p>Depending on where you live, you may have the right to access, correct or delete personal data held about you. We don't hold any: what Stint stores is on your own Mac, where you can delete it as described above, and everything else is in your Teamwork account. For data in Teamwork, use Teamwork's own tools or contact Teamwork.</p>
-      </section>
+<section>
+<h2 id="rights">Your rights</h2>
+<p>Depending on where you live, you may have the right to access, correct or delete personal data held about you. We don't hold any: what Stint stores is on your own Mac, where you can delete it as described above, and everything else is in your Teamwork account or Keito workspace. For data there, use that service's own tools or contact Teamwork or Keito.</p>
+</section>
 
-      <section>
-        <h2 id="changes">Changes</h2>
-        <p>If a new version of Stint changes how it handles data, we'll update this page and its effective date when that version is released. Earlier versions of this policy are in the <a href="https://github.com/doxigo/stint/commits/main/docs/privacy/index.html">project's history on GitHub</a>.</p>
-      </section>
+<section>
+<h2 id="changes">Changes</h2>
+<p>If a new version of either app changes how it handles data, we'll update this page and its effective date when that version is released. On 24 December 2026 we added Stint for Keito. Earlier versions of this policy are in the <a href="https://github.com/doxigo/stint/commits/main/docs/privacy/index.html">project's history on GitHub</a>.</p>
+</section>
 
-      <section>
-        <h2 id="contact">Contact</h2>
-        <p>Questions about this policy? <a href="https://github.com/doxigo/stint/issues">Open an issue on GitHub</a>. Please don't include your API token or any other secret.</p>
-      </section>
+<section>
+<h2 id="contact">Contact</h2>
+<p>Questions about this policy? <a href="https://github.com/doxigo/stint/issues">Open an issue on GitHub</a>. Please don't include your API token, API key or any other secret.</p>
+</section>
     </article>
   </div>
 </main>
@@ -199,17 +229,17 @@ rm -rf ~/Library/Application\ Support/com.doxigo.TeamworkTimer \
 <footer class="site-footer">
   <div class="wrap">
     <div class="foot-grid">
-      <div class="foot-brand">
-        <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="30" height="30">Stint for Teamwork</a>
-        <p>A native macOS menu bar timer for Teamwork.com.</p>
+      <div>
+        <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="30" height="30"><img src="../assets/icon-keito.png" alt="" width="30" height="30">Stint</a>
+        <p>Native Mac menu bar timers for Teamwork.com and Keito.</p>
       </div>
       <nav aria-labelledby="f-app"><h2 id="f-app">Stint</h2><ul>
-        <li><a href="https://github.com/doxigo/stint/releases/latest/download/Stint.dmg">Download</a></li>
-        <li><a href="https://github.com/doxigo/stint/releases/latest">Release notes</a></li>
+        <li><a href="../#download">Download</a></li>
         <li><a href="../help/">Help</a></li>
+        <li><a href="https://github.com/doxigo/stint/releases">All releases</a></li>
       </ul></nav>
       <nav aria-labelledby="f-legal"><h2 id="f-legal">Legal</h2><ul>
-        <li><a href="../privacy/">Privacy</a></li>
+        <li><a href="./">Privacy</a></li>
         <li><a href="../terms/">Terms</a></li>
       </ul></nav>
       <nav aria-labelledby="f-src"><h2 id="f-src">Source</h2><ul>
@@ -218,7 +248,7 @@ rm -rf ~/Library/Application\ Support/com.doxigo.TeamworkTimer \
       </ul></nav>
     </div>
     <div class="foot-legal">
-      <p>An independent project, not made or endorsed by Teamwork.com. “Teamwork” and “Teamwork.com” are trademarks of their owner, used here only to say what Stint works with.</p>
+      <p>An independent project, not made or endorsed by Teamwork.com or Keito. “Teamwork”, “Teamwork.com” and “Keito” belong to their owners, and are used here only to say what Stint works with.</p>
       <p>© 2026 Sohail Lajevardi</p>
     </div>
   </div>
